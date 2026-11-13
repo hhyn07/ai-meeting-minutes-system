@@ -1,12 +1,19 @@
-"""ffprobe 驗證與長度、ffmpeg 轉 16 kHz 單聲道 wav。"""
+"""ffprobe 驗證與長度、ffmpeg 轉碼並切成適合送給 Gemini 的 mp3 小段。"""
 import json
 import re
 import subprocess
 from pathlib import Path
+from typing import NamedTuple
 
 
 class NotAudioError(Exception):
     """ffprobe 判定不是可用音檔。"""
+
+
+class Chunk(NamedTuple):
+    path: Path
+    offset: float     # 這一段在整份音檔中的起點（秒）
+    duration: float   # 這一段的實際長度（秒）
 
 
 def _run(cmd: list[str], timeout: int) -> subprocess.CompletedProcess:
@@ -59,10 +66,34 @@ def probe_duration(path: Path) -> float:
     raise NotAudioError("無法取得音檔長度")
 
 
-def to_wav_16k_mono(src: Path, dst: Path) -> None:
-    """統一轉成 16 kHz、單聲道 wav 暫存檔。"""
-    dst.parent.mkdir(parents=True, exist_ok=True)
+MIN_CHUNK_SEC = 0.5   # 尾端比這更短的殘段不送出（沒有可辨識的內容）
+
+
+def encode_chunks(src: Path, out_dir: Path, chunk_sec: int, bitrate_kbps: int = 48) -> list[Chunk]:
+    """轉成 16 kHz 單聲道 mp3 並每 chunk_sec 秒切一段（Gemini 接受 mp3；48 kbps 時 10 分鐘約 3.6 MB）。
+
+    每段的起點以前面各段「實際長度」累加，避免切點誤差累積。
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pattern = out_dir / "chunk_%03d.mp3"
     p = _run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000",
-              "-c:a", "pcm_s16le", str(dst)], timeout=3600)
+              "-c:a", "libmp3lame", "-b:a", f"{bitrate_kbps}k",
+              "-f", "segment", "-segment_time", str(int(chunk_sec)), "-reset_timestamps", "1",
+              str(pattern)], timeout=3600)
     if p.returncode != 0:
         raise RuntimeError(f"ffmpeg 轉檔失敗：{p.stderr.strip()[-300:]}")
+    files = sorted(out_dir.glob("chunk_*.mp3"))
+    chunks: list[Chunk] = []
+    offset = 0.0
+    for i, f in enumerate(files):
+        try:
+            d = probe_duration(f)
+        except NotAudioError:
+            d = 0.0
+        if d < MIN_CHUNK_SEC and i == len(files) - 1 and chunks:
+            continue
+        chunks.append(Chunk(f, offset, d))
+        offset += d
+    if not chunks:
+        raise RuntimeError("ffmpeg 沒有產生任何音訊段落")
+    return chunks

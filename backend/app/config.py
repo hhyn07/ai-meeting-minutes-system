@@ -11,29 +11,53 @@ def _int(name: str, default: int) -> int:
         return default
 
 
+def _float_or_none(name: str) -> float | None:
+    raw = os.getenv(name, "").strip()
+    try:
+        return float(raw) if raw else None
+    except ValueError:
+        return None
+
+
+VERSION = "0.3"
+
+# ---------- Gemini（語音轉文字與摘要都走 Gemini API） ----------
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+# 摘要、待辦、決議用的模型
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+# 語音轉文字用的模型；空白表示與 GEMINI_MODEL 相同
+GEMINI_STT_MODEL: str = os.getenv("GEMINI_STT_MODEL", "").strip()
+# 空白＝使用模型預設值。Gemini 3 系列官方建議維持預設溫度，調低可能造成重複或品質下降。
+GEMINI_TEMPERATURE: float | None = _float_or_none("GEMINI_TEMPERATURE")
+GEMINI_TIMEOUT_SEC: int = _int("GEMINI_TIMEOUT_SEC", 300)
 
-WHISPER_MODEL: str = os.getenv("WHISPER_MODEL", "").strip() or "large-v3-turbo"
-WHISPER_DEVICE: str = os.getenv("WHISPER_DEVICE", "").strip() or "auto"
-WHISPER_COMPUTE_TYPE: str = os.getenv("WHISPER_COMPUTE_TYPE", "").strip() or "int8"
-WHISPER_CPU_THREADS: int = _int("WHISPER_CPU_THREADS", 0)  # 0 = 由函式庫決定
+# 長音檔切成多段送出（每段完成就先顯示在畫面上）。1～30 分鐘；
+# 每段以 48 kbps mp3 內嵌送出，30 分鐘約 11 MB，低於 API 單次請求 20 MB 的上限。
+STT_CHUNK_MIN: int = max(1, min(30, _int("STT_CHUNK_MIN", 10)))
 
-# 簡繁轉換設定：s2twp（含臺灣慣用詞）或 s2tw（僅字形）。實作時以樣本確認後擇一。
-OPENCC_CONFIG: str = os.getenv("OPENCC_CONFIG", "").strip() or "s2twp"
+# 簡繁轉換安全網：Gemini 已被要求輸出繁體，這裡只處理偶發的簡體字。
+# s2tw（僅字形，預設）、s2twp（含臺灣慣用詞，可能改動專有名詞）、off（關閉）
+OPENCC_CONFIG: str = os.getenv("OPENCC_CONFIG", "").strip() or "s2tw"
 
 MAX_UPLOAD_MB: int = _int("MAX_UPLOAD_MB", 120)
 MAX_DURATION_MIN: int = _int("MAX_DURATION_MIN", 60)
+MAX_QUEUED: int = _int("MAX_QUEUED", 20)
+MAX_TRANSCRIPT_KB: int = _int("MAX_TRANSCRIPT_KB", 2048)
 DATA_DIR: Path = Path(os.getenv("DATA_DIR", "").strip() or "/data")
 
 # 上傳接受的副檔名（錄音額外接受 webm、ogg、mp4；前端檔案選擇器只開放 mp3、m4a、wav）
 ALLOWED_EXTENSIONS = {".mp3", ".m4a", ".wav", ".webm", ".ogg", ".mp4"}
+TRANSCRIPT_EXTENSIONS = {".txt", ".srt", ".vtt"}
 
 MAX_TITLE_LEN = 100
 MAX_PARTICIPANTS = 20
-INITIAL_PROMPT = "以下是繁體中文的會議逐字稿。"
 
 NO_SPEECH_MESSAGE = "未偵測到可辨識的語音"
+KEY_MISSING_MESSAGE = "未設定 GEMINI_API_KEY：請在 .env 填入金鑰並重新啟動服務，再按重試"
+
+
+def stt_model() -> str:
+    return GEMINI_STT_MODEL or GEMINI_MODEL
 
 
 def audio_dir() -> Path:
@@ -42,10 +66,6 @@ def audio_dir() -> Path:
 
 def tmp_dir() -> Path:
     return DATA_DIR / "tmp"
-
-
-def models_dir() -> Path:
-    return DATA_DIR / "models"
 
 
 def db_path() -> Path:

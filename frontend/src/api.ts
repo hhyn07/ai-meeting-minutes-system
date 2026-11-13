@@ -1,8 +1,13 @@
-export type Status = "queued" | "transcribing" | "summarizing" | "done" | "failed";
+export type Status = "queued" | "transcribing" | "summarizing" | "transcribed" | "done" | "failed";
+export type Stage = "transcribing" | "summarizing";
 
 export interface Segment { idx: number; start_sec: number; end_sec: number; speaker: string | null; text: string }
-export interface ActionItem { owner: string; task: string; due: string | null; source_sec: number }
-export interface Decision { content: string; source_sec: number }
+/** source_sec 為 null＝來源未確認；source_idx 為 null 但有 source_sec＝P0 舊資料，只顯示時間 */
+export interface ActionItem {
+  id: number; owner: string; task: string; due: string | null; is_done: boolean;
+  source_idx: number | null; source_sec: number | null;
+}
+export interface Decision { id: number; content: string; source_idx: number | null; source_sec: number | null }
 export interface Summary { overview: string; key_points: string[] }
 
 export interface Meeting {
@@ -12,12 +17,28 @@ export interface Meeting {
   participants: string[];
   duration_sec: number | null;
   status: Status;
-  failed_stage: "transcribing" | "summarizing" | null;
+  failed_stage: Stage | null;
   error_message: string | null;
-  transcript?: Segment[] | null;
+  input_type: "audio" | "transcript";
+  want_summary: boolean;
+  keep_audio: boolean;
+  audio_available: boolean;
+  has_timestamps: boolean;
+  /** 逐字稿已完整（可下載完整版）。轉寫進行中 transcript 會逐段增加，此值為 false */
+  transcript_complete: boolean;
+  chunks_total: number;
+  chunks_done: number;
+  transcript: Segment[];
   summary?: Summary | null;
   action_items?: ActionItem[] | null;
   decisions?: Decision[] | null;
+}
+
+export interface MeetingListItem {
+  id: string; title: string; meeting_date: string; participants: string[];
+  duration_sec: number | null; status: Status; failed_stage: Stage | null;
+  input_type: "audio" | "transcript"; transcript_complete: boolean;
+  action_total: number; action_done: number; created_at: string;
 }
 
 export class ApiError extends Error {
@@ -55,27 +76,56 @@ async function request<T>(input: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(code, message, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
 export interface CreateInput {
-  file: File;
+  /** 音檔、逐字稿檔案、貼上的逐字稿三者擇一 */
+  audio?: File;
+  transcriptFile?: File;
+  transcriptText?: string;
   title: string;
   meetingDate: string;
   participants: string;
+  keepAudio: boolean;
+  summarize: boolean;
 }
 
 export function createMeeting(input: CreateInput): Promise<{ id: string; status: Status }> {
   const fd = new FormData();
-  fd.append("file", input.file, input.file.name);
+  if (input.audio) fd.append("file", input.audio, input.audio.name);
+  if (input.transcriptFile) fd.append("transcript_file", input.transcriptFile, input.transcriptFile.name);
+  if (input.transcriptText) fd.append("transcript_text", input.transcriptText);
   fd.append("title", input.title);
   fd.append("meeting_date", input.meetingDate);
   fd.append("participants", input.participants);
+  fd.append("keep_audio", String(input.keepAudio));
+  fd.append("summarize", String(input.summarize));
   return request("/api/meetings", { method: "POST", body: fd });
 }
 
-export const getMeeting = (id: string) => request<Meeting>(`/api/meetings/${encodeURIComponent(id)}`);
+const enc = encodeURIComponent;
+const json = (body: unknown): RequestInit => ({
+  method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+
+export const getMeeting = (id: string) => request<Meeting>(`/api/meetings/${enc(id)}`);
+export const listMeetings = (p: { limit: number; offset: number; status?: string }) =>
+  request<{ items: MeetingListItem[]; total: number }>(
+    `/api/meetings?limit=${p.limit}&offset=${p.offset}${p.status ? `&status=${enc(p.status)}` : ""}`);
+export const updateMeeting = (id: string, body: { title: string; meeting_date: string; participants: string }) =>
+  request<{ id: string }>(`/api/meetings/${enc(id)}`, json(body));
+export const deleteMeeting = (id: string) => request<void>(`/api/meetings/${enc(id)}`, { method: "DELETE" });
+export const deleteAudio = (id: string) => request<{ id: string }>(`/api/meetings/${enc(id)}/audio`, { method: "DELETE" });
 export const retryMeeting = (id: string) =>
-  request<{ id: string; status: Status }>(`/api/meetings/${encodeURIComponent(id)}/retry`, { method: "POST" });
-export const getHealth = () => request<{ status: string; stt_ready: boolean }>("/api/health");
-export const exportUrl = (id: string) => `/api/meetings/${encodeURIComponent(id)}/export.md`;
+  request<{ id: string; status: Status }>(`/api/meetings/${enc(id)}/retry`, { method: "POST" });
+export const summarizeMeeting = (id: string) =>
+  request<{ id: string; status: Status }>(`/api/meetings/${enc(id)}/summarize`, { method: "POST" });
+export const setActionDone = (id: string, itemId: number, isDone: boolean) =>
+  request<ActionItem>(`/api/meetings/${enc(id)}/action-items/${itemId}`, json({ is_done: isDone }));
+export const getHealth = () => request<{ status: string; llm_configured: boolean; stt_model: string }>("/api/health");
+
+export const exportUrl = (id: string) => `/api/meetings/${enc(id)}/export.md`;
+export const transcriptUrl = (id: string, kind: "txt" | "srt", timestamps = true) =>
+  `/api/meetings/${enc(id)}/transcript.${kind}${kind === "txt" ? `?timestamps=${timestamps}` : ""}`;
