@@ -6,6 +6,30 @@ from .core import _src, connect, now_iso
 from .transcript import get_segments
 
 
+def text_items(raw: Any) -> list[dict[str, Any]]:
+    """重點、待確認事項的對外形狀（契約 K6）：[{text, source_idx, source_sec}]。
+
+    - 舊資料（S0-A PR 5b 以前）是字串陣列：轉成 {text, source_idx: None, source_sec: None}。
+    - 物件只保留這三個欄位；text 不是字串或空白的項目略過（不讓一筆壞資料弄壞整份回應）。
+    - source_sec 為 None＝來源未確認（K5）。JSON 欄位可以存 null，所以不使用 -1。
+    """
+    out: list[dict[str, Any]] = []
+    for x in raw if isinstance(raw, list) else []:
+        if isinstance(x, str):
+            text, idx, sec = x, None, None
+        elif isinstance(x, dict) and isinstance(x.get("text"), str):
+            text, idx, sec = x["text"], x.get("source_idx"), x.get("source_sec")
+        else:
+            continue
+        if not text.strip():
+            continue
+        out.append({"text": text,
+                    "source_idx": idx if isinstance(idx, int) and not isinstance(idx, bool) and idx >= 0 else None,
+                    "source_sec": float(sec) if isinstance(sec, (int, float)) and not isinstance(sec, bool)
+                    and sec >= 0 else None})
+    return out
+
+
 def clear_summary(meeting_id: str) -> None:
     with connect() as c:
         c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
@@ -14,12 +38,13 @@ def clear_summary(meeting_id: str) -> None:
 
 
 def save_summary(
-    meeting_id: str, overview: str, key_points: list[str],
+    meeting_id: str, overview: str, key_points: list[Any],
     action_items: list[dict[str, Any]], decisions: list[dict[str, Any]],
 ) -> None:
     """同一個交易內寫入 summary、action_items、decisions，並把狀態設為 done。
 
-    source_sec 為 None 代表「來源未確認」，以 -1 存放（欄位為 NOT NULL）。
+    key_points 可以是字串或 {text, source_idx, source_sec}，一律以物件形狀存放（K6）。
+    待辦、決議的 source_sec 為 None 代表「來源未確認」，以 -1 存放（欄位為 NOT NULL）。
     generated_at（K1）寫入這次產生的時間，M05 用它判斷摘要是否過時。
     """
     def sec(item: dict[str, Any]) -> float:
@@ -32,7 +57,7 @@ def save_summary(
         c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
         c.execute(
             "INSERT INTO summaries (meeting_id, overview, key_points, generated_at) VALUES (?,?,?,?)",
-            (meeting_id, overview, json.dumps(key_points, ensure_ascii=False), now),
+            (meeting_id, overview, json.dumps(text_items(key_points), ensure_ascii=False), now),
         )
         c.executemany(
             "INSERT INTO action_items (meeting_id, owner, task, due, source_sec, source_idx)"
@@ -51,7 +76,7 @@ def save_summary(
 
 
 def get_result(meeting_id: str) -> dict[str, Any]:
-    """逐字稿、摘要、待辦、決議。"""
+    """逐字稿、摘要、待辦、決議。重點一律回傳物件形狀（舊資料的字串在這裡轉接，K6）。"""
     with connect() as c:
         s = c.execute("SELECT overview, key_points FROM summaries WHERE meeting_id=?",
                       (meeting_id,)).fetchone()
@@ -63,7 +88,7 @@ def get_result(meeting_id: str) -> dict[str, Any]:
             (meeting_id,)).fetchall()
     summary = None
     if s is not None:
-        summary = {"overview": s["overview"], "key_points": json.loads(s["key_points"])}
+        summary = {"overview": s["overview"], "key_points": text_items(json.loads(s["key_points"] or "[]"))}
     return {
         "transcript": get_segments(meeting_id),
         "summary": summary,

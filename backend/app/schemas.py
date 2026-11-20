@@ -139,9 +139,16 @@ class Segment(BaseModel):
     text: str
 
 
+class TextItemOut(BaseModel):
+    """重點、待確認事項（K6）。source_sec 為 None＝來源未確認（K5）。"""
+    text: str
+    source_idx: Optional[int] = None
+    source_sec: Optional[float] = None
+
+
 class SummaryOut(BaseModel):
     overview: str
-    key_points: list[str]
+    key_points: list[TextItemOut]      # S0-A PR 5b 起為物件形狀；舊資料的字串由 db.text_items 轉接
 
 
 class ActionItemOut(BaseModel):

@@ -30,6 +30,15 @@ def _line(s: dict[str, Any], has_timestamps: bool, with_time: bool = True) -> st
     return f"{prefix}{speaker}{s['text']}"
 
 
+def _point_line(p: str | dict[str, Any], has_timestamps: bool) -> str:
+    """重點（K6）：字串（舊形狀）或 {text, source_idx, source_sec}。有來源時在後面加（mm:ss）或（#n）；
+    沒有來源就只寫文字——舊會議的重點本來就沒有來源，不標「來源未確認」（規格書 §5.4 驗收 4）。"""
+    if isinstance(p, str):
+        return f"- {p}"
+    text = f"- {p['text']}"
+    return f"{text}（{source_label(p, has_timestamps)}）" if p.get("source_idx") is not None else text
+
+
 def build_markdown(meeting: dict[str, Any], result: dict[str, Any]) -> str:
     has_ts = meeting.get("has_timestamps", True)
     participants = "、".join(meeting["participants"]) if meeting["participants"] else "未填"
@@ -44,7 +53,7 @@ def build_markdown(meeting: dict[str, Any], result: dict[str, Any]) -> str:
         "",
         "### 重點",
     ]
-    lines += [f"- {p}" for p in summary["key_points"]] or [EMPTY]
+    lines += [_point_line(p, has_ts) for p in summary["key_points"]] or [EMPTY]
 
     src_head = "來源時間" if has_ts else "來源句"
     lines += ["", "## 待辦事項"]

@@ -26,7 +26,7 @@ from .items import set_action_done
 from .meetings import (_BOOL_COLS, _meeting_dict, all_audio_paths, count_queued, create_meeting,
                        delete_meeting, fail_meeting, get_meeting, list_meetings, mark_audio_deleted,
                        repair_interrupted, request_summary, set_status, update_meeting_fields)
-from .summary import clear_summary, get_result, save_summary
+from .summary import clear_summary, get_result, save_summary, text_items
 from .transcript import (_insert_segments, append_segments, clear_transcript, count_segments,
                          get_segments, mark_transcript_complete, set_chunks)
 
@@ -40,7 +40,7 @@ __all__ = [
     "fail_meeting", "repair_interrupted",
     "count_segments", "set_chunks", "append_segments", "mark_transcript_complete",
     "clear_transcript", "get_segments",
-    "clear_summary", "save_summary", "get_result", "set_action_done",
+    "clear_summary", "save_summary", "get_result", "set_action_done", "text_items",
     # 底線開頭的內部名稱：外部不應使用，列出只為維持與舊 db.py 相同的命名空間
     "_src", "_meeting_dict", "_insert_segments", "_BOOL_COLS",
 ]
