@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { transcriptUrl, type Meeting } from "../api";
-import { fmtTs, transcriptText } from "../format";
+import { transcriptUrl } from "../api";
+import { transcriptText } from "../format";
+import { useResult } from "../result/ResultContext";
+import Slot from "./Slot";
 
-interface Props {
-  meeting: Meeting;
-  highlightIdx: number | null;
-}
-
-/** 逐字稿：一產生就顯示並可下載，不等摘要。轉寫進行中會隨每一段完成而增加。 */
-export default function TranscriptPanel({ meeting: m, highlightIdx }: Props) {
+/**
+ * 逐字稿：一產生就顯示並可下載，不等摘要。轉寫進行中會隨每一段完成而增加。
+ * 工具列可由 result.transcript.toolbar 加按鈕；每一句由 result.transcript.row 渲染（覆蓋型，K8）。
+ */
+export default function TranscriptPanel() {
+  const { meeting: m } = useResult();
   const [withTime, setWithTime] = useState(true);
   const [copyMsg, setCopyMsg] = useState<string | null>(null);
   const segs = m.transcript;
@@ -51,23 +52,13 @@ export default function TranscriptPanel({ meeting: m, highlightIdx }: Props) {
           <input type="checkbox" checked={time} disabled={!m.has_timestamps} onChange={(e) => setWithTime(e.target.checked)} />
           含時間戳記
         </label>
+        <Slot name="result.transcript.toolbar" props={{ meeting: m }} />
         {copyMsg && <span className="text-sm text-slate-600" role="status">{copyMsg}</span>}
       </div>
 
       {has ? (
         <ol className="space-y-1.5 text-sm">
-          {segs.map((s) => (
-            <li key={s.idx} id={`seg-${s.idx}`}
-              className={`flex gap-3 rounded px-2 py-1 ${highlightIdx === s.idx ? "bg-yellow-100" : ""}`}>
-              <span className="w-14 shrink-0 font-mono text-slate-500">
-                {m.has_timestamps ? `[${fmtTs(s.start_sec)}]` : `#${s.idx + 1}`}
-              </span>
-              <span>
-                {s.speaker && <span className="mr-1 font-medium text-slate-700">{s.speaker}：</span>}
-                {s.text}
-              </span>
-            </li>
-          ))}
+          {segs.map((s) => <Slot key={s.idx} name="result.transcript.row" props={{ meeting: m, segment: s }} />)}
         </ol>
       ) : (
         <p className="text-slate-500">{m.status === "failed" ? "沒有可顯示的逐字稿。" : "逐字稿還沒有內容。"}</p>

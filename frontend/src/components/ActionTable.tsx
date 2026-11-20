@@ -1,14 +1,16 @@
-import type { ActionItem } from "../api";
+import type { ActionItem, SourceRef } from "../api";
 import { sourceLabel } from "../format";
 
 interface Props {
   items: ActionItem[];
   hasTimestamps: boolean;
+  /** 唯讀（K8 readOnly）：勾選框停用 */
+  readOnly?: boolean;
   onToggle: (item: ActionItem, done: boolean) => void;
-  onJump: (src: { source_idx: number | null; source_sec: number | null }) => void;
+  onJump: (src: SourceRef) => void;
 }
 
-export default function ActionTable({ items, hasTimestamps, onToggle, onJump }: Props) {
+export default function ActionTable({ items, hasTimestamps, readOnly = false, onToggle, onJump }: Props) {
   if (items.length === 0) return <p className="text-slate-500">未擷取到</p>;
   return (
     <div className="overflow-x-auto">
@@ -26,7 +28,7 @@ export default function ActionTable({ items, hasTimestamps, onToggle, onJump }: 
           {items.map((a) => (
             <tr key={a.id} className="border-b last:border-0">
               <td className="px-3 py-2">
-                <input type="checkbox" checked={a.is_done} aria-label={`標記完成：${a.task}`}
+                <input type="checkbox" checked={a.is_done} aria-label={`標記完成：${a.task}`} disabled={readOnly}
                   onChange={(e) => onToggle(a, e.target.checked)} className="h-4 w-4" />
               </td>
               <td className="whitespace-nowrap px-3 py-2">{a.owner}</td>

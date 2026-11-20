@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, createMeeting, getHealth } from "../api";
 import PrivacyNotice from "../components/PrivacyNotice";
+import Slot from "../components/Slot";
 import Recorder from "../components/Recorder";
 import { stemOf, todayISO } from "../format";
 
@@ -31,10 +32,20 @@ export default function NewMeeting() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [llmConfigured, setLlmConfigured] = useState(true);
+  const [extra, setExtraState] = useState<Record<string, string>>({});   // new.* 槽位的模組欄位
   const titleTouched = useRef(false);
 
+  const setExtra = useCallback((name: string, value: string | null) => {
+    setExtraState((cur) => {
+      const next = { ...cur };
+      if (value === null) delete next[name];
+      else next[name] = value;
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
-    getHealth().then((h) => setLlmConfigured(h.llm_configured)).catch(() => {});
+    getHealth().then((h) => setLlmConfigured(h.llm_configured || Boolean(h.fake_llm))).catch(() => {});
   }, []);
 
   const fill = (name: string) => {
@@ -93,7 +104,7 @@ export default function NewMeeting() {
         audio: audio ?? undefined,
         transcriptFile: tab === "paste" ? tFile ?? undefined : undefined,
         transcriptText: tab === "paste" && !tFile ? tText : undefined,
-        title: t, meetingDate: date, participants, keepAudio, summarize,
+        title: t, meetingDate: date, participants, keepAudio, summarize, extra,
       });
       navigate(`/meetings/${r.id}`);
     } catch (err) {
@@ -168,6 +179,7 @@ export default function NewMeeting() {
           </div>
         )}
         {fileError && <p className="mt-2 text-sm text-red-600" role="alert">{fileError}</p>}
+        <Slot name="new.inputTabs" props={{ tab, extra, setExtra }} />
       </section>
 
       <section className="space-y-2 rounded-lg border bg-white p-5 text-sm">
@@ -183,6 +195,7 @@ export default function NewMeeting() {
               <span className="block text-xs text-slate-500">取消勾選則完成後自動刪除本機音檔（處理失敗時會保留以便重試）。</span></span>
           </label>
         )}
+        <Slot name="new.options" props={{ tab, extra, setExtra }} />
       </section>
 
       <PrivacyNotice audio={tab !== "paste"} />
