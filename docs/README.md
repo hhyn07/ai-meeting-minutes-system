@@ -19,6 +19,7 @@ docs/
       PR2-db-deps.md       PR 2：同上
       PR3-migrations.md    PR 3：同上
       PR4-hooks.md         PR 4：同上
+    M01/                   語意驗證（成員 A）：README.md、PR1-backend.md、issues.md
       issues.md            待解決問題與改善紀錄
 ```
 
