@@ -6,11 +6,11 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, File, Form, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from .. import config, db, hooks
+from .. import config, db, deps, hooks
 from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingList, MeetingOut
 from ..services import audio, pipeline, transcript_import
-from ..deps import require_meeting, scope
+from ..deps import require_meeting
 from ._shared import DEFAULT_TEMPLATE, check_date, check_participants, check_template, check_title
 
 router = APIRouter(prefix="/api")
@@ -149,7 +149,7 @@ def list_meetings(
         raise AppError("VALIDATION_ERROR", 422, f"欄位 status 不合法：可用值為 {', '.join(STATUSES)}")
     extra = hooks.build_meeting_filters(dict(request.query_params))   # K2 register_meeting_filter
     items, total = db.list_meetings(limit=limit, offset=offset, status=status,
-                                    owner_id=scope().owner_id,      # 跨會議查詢必須帶範圍（K3）
+                                    owner_id=deps.scope().owner_id,   # 跨會議查詢必須帶範圍（K3）；以 deps.scope() 呼叫，M17 替換後立即生效（S0A-008）
                                     extra=extra)
     return {"items": items, "total": total}
 

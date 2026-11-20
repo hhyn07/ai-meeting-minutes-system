@@ -141,7 +141,8 @@ export function registerBaselineMocks(): void {
     return item;
   });
 
-  // 檔案下載：Mock 模式回傳簡單的文字，讓連結點得下去
+  // 檔案下載：只有用 fetch 呼叫時（測試、模組程式）才會走到這裡。畫面上的「匯出 Markdown」「下載 .txt」
+  // 是 <a href download>，由瀏覽器直接請求、不經過 window.fetch，所以 Mock 模式（沒有後端）點下去會失敗。
   registerMock("GET", "/api/meetings/:id/export.md", ({ params }) => {
     const m = need(params.id);
     if (m.status !== "done") throw new MockError(409, "INVALID_STATE", "會議尚未完成，無法匯出");

@@ -80,7 +80,8 @@ def test_meeting_view_adds_field_without_leaking_db_columns(client):
     m = client.get(f"/api/meetings/{_done_meeting(client)}").json()
     assert m["zz_ratio"] == 0.25
     # template 自 S0-A PR 5a 起是 MeetingOut 宣告的欄位（K1，可設定），所以不在這份清單裡
-    for col in ("owner_id", "is_demo", "series_id", "transcript_edited_at", "audio_path"):
+    # is_demo 自 S0 審查修正起也是 MeetingOut 宣告的欄位（K1：列表與結果頁要顯示示範徽章）
+    for col in ("owner_id", "series_id", "transcript_edited_at", "audio_path"):
         assert col not in m, f"資料庫欄位 {col} 不應出現在回應"
 
 
@@ -304,3 +305,29 @@ def test_llm_output_type_is_preserved_through_chain(client):
     """後處理鏈與策略不改變型別：存進資料庫的仍是 LLMOutput 的內容。"""
     out = hooks.run_postprocessors(good_output(), _ctx())
     assert isinstance(out, LLMOutput)
+
+
+# ---------- S0A-010：meeting_view 唯讀 ----------
+
+def test_meeting_view_cannot_modify_or_delete_existing_fields(client):
+    """重新指定或刪除既有欄位 → 還原、它新增的欄位也移除；其他擴充函式不受影響。"""
+    def rude(m):
+        m["title"] = "被改掉的標題"
+        m["zz_rude"] = 1
+    def deleter(m):
+        del m["summary"]
+    hooks.add_meeting_view(rude)
+    hooks.add_meeting_view(deleter)
+    hooks.add_meeting_view(lambda m: m.update(zz_ok=True))
+    mid = _done_meeting(client)
+    m = client.get(f"/api/meetings/{mid}").json()
+    assert m["title"].startswith("逐字稿") and "zz_rude" not in m
+    assert m["summary"] is not None and m["zz_ok"] is True
+
+
+def test_meeting_view_rejection_is_logged_without_content(client, caplog):
+    hooks.add_meeting_view(lambda m: m.update(title="x"))
+    with caplog.at_level("WARNING", logger="app.hooks"):
+        client.get(f"/api/meetings/{_done_meeting(client)}")
+    text = " ".join(r.getMessage() for r in caplog.records)
+    assert "修改了既有欄位" in text and "title" in text and "你好" not in text

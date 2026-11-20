@@ -25,7 +25,9 @@ registerSlot("routes", { id: "search", order: 400, path: "/search", component: S
 
 - 可用的槽位與各自的欄位見 `src/slots.ts` 的 `SlotMap`。要新增槽位走契約變更（§8.3）。
 - `order` 決定位置；基線項目的 order 間隔 100（例：導覽列「會議列表」100、「新增會議」200）。
-- 要換掉基線的區塊：用相同的 `id`、較高的 `priority`。同 id 同 priority 會在開發模式報錯。
+- 要換掉基線的區塊：用相同的 `id`、較高的 `priority`。同 id 同 priority 會在開發模式報錯。覆蓋項目可以加 `when`，不顯示時自動退回基線。
+- 模組自己的後端端點不要放在 `/api/meetings/<固定字>`（會被 `/api/meetings/{id}` 搶先比對），改用 `/api/<模組>/…`。
+- `npm run lint`、`npm run typecheck`、`npm test` 都要通過（CI 會跑）。
 - 元件出錯只會讓它自己消失；模組載入時丟例外只會略過那個模組（都會在主控台記錄）。
 - 要加 API 回應欄位的型別：用介面合併，不要改 `src/api/types.ts`：
 

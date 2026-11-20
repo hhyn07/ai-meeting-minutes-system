@@ -38,6 +38,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Lint（ESLint＋typescript-eslint＋React Hooks）
+        run: npm run lint
       - name: 型別檢查（tsc --noEmit，strict）
         run: npm run typecheck
       - name: Vitest

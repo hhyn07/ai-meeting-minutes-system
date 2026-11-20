@@ -6,7 +6,7 @@ from typing import Any
 from .core import connect, now_iso
 from .transcript import _insert_segments
 
-_BOOL_COLS = ("keep_audio", "want_summary", "has_timestamps", "transcript_complete")
+_BOOL_COLS = ("keep_audio", "want_summary", "has_timestamps", "transcript_complete", "is_demo")
 
 
 def _meeting_dict(row: sqlite3.Row) -> dict[str, Any]:

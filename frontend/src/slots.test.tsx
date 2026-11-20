@@ -110,3 +110,18 @@ describe("錯誤隔離", () => {
     expect(screen.getByText("會議 m1")).toBeTruthy();
   });
 });
+
+describe("覆蓋＋when（審查修正）", () => {
+  it("覆蓋項目這次不顯示時，退回基線項目", () => {
+    registerSlot("result.transcript.row", { id: "row", order: 100, component: () => <li>基線列</li> });
+    registerSlot("result.transcript.row", { id: "row", order: 100, priority: 10,
+      when: ({ meeting: m }) => m.status === "done", component: () => <li>編輯列</li> });
+    const seg = { idx: 0, start_sec: 0, end_sec: 1, speaker: null, text: "x" };
+    render(<Slot name="result.transcript.row" props={{ meeting: { ...meeting, status: "transcribing" }, segment: seg }} />);
+    expect(screen.getByText("基線列")).toBeTruthy();
+    cleanup();
+    render(<Slot name="result.transcript.row" props={{ meeting, segment: seg }} />);
+    expect(screen.getByText("編輯列")).toBeTruthy();
+    expect(screen.queryByText("基線列")).toBeNull();
+  });
+});

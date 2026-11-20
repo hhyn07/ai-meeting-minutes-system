@@ -112,18 +112,17 @@ export function registerSlot<K extends SlotName>(name: K, item: SlotMap[K]): voi
 }
 
 /**
- * 取得要顯示的項目：同 id 取 priority 最高者 → 依 when(ctx) 過濾 → 依 order、id 排序。
+ * 取得要顯示的項目：依 when(ctx) 過濾 → 同 id 取 priority 最高者 → 依 order、id 排序。
+ *
+ * 先過濾再比 priority：覆蓋項目這次不顯示（when 為 false 或出錯）時，會退回較低 priority 的項目
+ * （例：M08 的編輯列只在 done 時覆蓋，轉寫中仍顯示基線句列）。
+ * 注意：覆蓋元件「渲染時」丟例外只會讓它自己消失，不會退回基線（錯誤邊界的限制）。
  */
 export function getSlotItems<K extends SlotName>(
   name: K,
   ctx?: SlotMap[K] extends Base<infer C> ? C : never,
 ): SlotMap[K][] {
-  const best = new Map<string, AnyItem>();
-  for (const it of registry.get(name) ?? []) {
-    const cur = best.get(it.id);
-    if (!cur || (it.priority ?? 0) > (cur.priority ?? 0)) best.set(it.id, it);
-  }
-  const visible = [...best.values()].filter((it) => {
+  const shown = (registry.get(name) ?? []).filter((it) => {
     if (!it.when) return true;
     try {
       return Boolean((it.when as (c: unknown) => boolean)(ctx));
@@ -132,6 +131,12 @@ export function getSlotItems<K extends SlotName>(
       return false;
     }
   });
+  const best = new Map<string, AnyItem>();
+  for (const it of shown) {
+    const cur = best.get(it.id);
+    if (!cur || (it.priority ?? 0) > (cur.priority ?? 0)) best.set(it.id, it);
+  }
+  const visible = [...best.values()];
   visible.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return visible as unknown as SlotMap[K][];
 }

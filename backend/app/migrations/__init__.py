@@ -15,4 +15,6 @@
 - 共用欄位（K1）只在 20261116_000_s0_shared_columns 建立；它必須永遠排在第一個
   （tests/test_migrations.py 會檢查）。新遷移的日期請用實際建立當天，不得早於 20261116。
 - 已合併的遷移不可再修改內容；要改請新增一個遷移。
+- up(conn) 只能逐條呼叫 conn.execute()／executemany()；不可使用 executescript()、commit()、rollback()
+  （會結束執行器的交易，失敗時無法整步回滾；執行器會直接拒絕）。
 """

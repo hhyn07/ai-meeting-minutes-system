@@ -30,6 +30,25 @@ def text_items(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _resolve_text_sources(c, meeting_id: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """K5：source_idx 必須是存在的句子；source_sec 一律由伺服器依該句 start_sec 回填，不採信呼叫端給的秒數
+    （沒有時間戳記的會議為 0.0，與 llm.resolve_sources 相同）。不存在的句編號 → 來源未確認。"""
+    if not any(it["source_idx"] is not None for it in items):
+        return [{**it, "source_sec": None} for it in items]
+    row = c.execute("SELECT has_timestamps FROM meetings WHERE id=?", (meeting_id,)).fetchone()
+    has_ts = bool(row[0]) if row else True
+    starts = {r[0]: r[1] for r in c.execute(
+        "SELECT idx, start_sec FROM transcript_segments WHERE meeting_id=?", (meeting_id,))}
+    out = []
+    for it in items:
+        idx = it["source_idx"]
+        if idx is None or idx not in starts:
+            out.append({**it, "source_idx": None, "source_sec": None})
+        else:
+            out.append({**it, "source_sec": float(starts[idx]) if has_ts else 0.0})
+    return out
+
+
 def clear_summary(meeting_id: str) -> None:
     with connect() as c:
         c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
@@ -52,12 +71,13 @@ def save_summary(
 
     now = now_iso()
     with connect() as c:
+        points = _resolve_text_sources(c, meeting_id, text_items(key_points))
         c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM action_items WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
         c.execute(
             "INSERT INTO summaries (meeting_id, overview, key_points, generated_at) VALUES (?,?,?,?)",
-            (meeting_id, overview, json.dumps(text_items(key_points), ensure_ascii=False), now),
+            (meeting_id, overview, json.dumps(points, ensure_ascii=False), now),
         )
         c.executemany(
             "INSERT INTO action_items (meeting_id, owner, task, due, source_sec, source_idx)"
