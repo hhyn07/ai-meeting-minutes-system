@@ -15,7 +15,7 @@
 | 3 | 命名遷移 `schema_migrations` ＋ K1 共用欄位遷移 | ✅ 已合併進 `main`（本機 merge，沒有 GitHub PR） | [PR3-migrations.md](PR3-migrations.md) |
 | 4 | 擴充點 `hooks.py`、`plugins/`、`prompt.py`、`postprocess.py`、`exporters/`、`export_model.py`、`similarity.py` | ✅ 已合併進 `main`（本機 merge，沒有 GitHub PR） | [PR4-hooks.md](PR4-hooks.md) |
 | 5a | `FAKE_LLM` 開發開關、`summaries.generated_at`、建立與 PATCH 時的 `template` 欄位（S0A-009） | ✅ 已合併進 `main`（分支 `a/s0-pr5a`，本機 `--no-ff` merge 後推上去，沒有 GitHub PR） | [PR5a-fake-llm.md](PR5a-fake-llm.md) |
-| 5b | `key_points` 物件形狀（K6）與舊資料轉接 | 🔲 會讓現有前端壞掉，與 S0-B 的結果頁拆分一起合併（見 [S0A-006](issues.md)） | — |
+| 5b | `key_points` 物件形狀（K6）與舊資料轉接 | ✅ 已合併進 `main`（分支 `a/s0-pr5b`；前端在 S0-B PR 1 已能接受兩種形狀） | [PR5b-key-points.md](PR5b-key-points.md) |
 
 ## 驗收條件（§5.1）進度
 
@@ -23,7 +23,7 @@
 - [x] 既有 62 個測試全數通過——BL-001 修正（疊在 PR 2 上）後，Docker 140 項全部通過
 - [x] 零修改擴充測試（PR 4，`test_zero_modification_extension`：新增 route＋plugin＋migration 後三者生效，`app/` 既有檔案 SHA-256 不變）
 - [x] v0.3 資料庫升級、不重跑、失敗回滾（PR 3，`test_migrations.py`）
-- [ ] 舊字串 `key_points` 轉成物件（PR 5b）
+- [x] 舊字串 `key_points` 轉成物件（PR 5b，`test_acceptance_4_legacy_string_key_points_are_converted`）
 - [x] `FAKE_LLM=true` 無金鑰走完到 `done`（PR 5a，`test_acceptance_5_fake_audio_reaches_done_without_key`，需 ffmpeg，在 Docker 內通過）
 - [x] K3 契約測試：`routes/`、`plugins/` 不直接呼叫 `db.get_meeting(`（PR 2，`test_contract_access`）
 

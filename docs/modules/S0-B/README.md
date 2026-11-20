@@ -17,7 +17,7 @@
 | 3 | Mock 層（`VITE_MOCK=1` 攔截 `/api/*`，各模組 `mock.ts`；done／轉寫中／failed 三種 fixtures） | 🔲 | — |
 | 4 | CI（後端 pytest、前端型別檢查、build、Vitest）＋零修改擴充驗收（`modules/_example`） | 🔲 | — |
 
-S0-A PR 5b（`key_points` 物件形狀，K6）排在 PR 2 之後：PR 1 起前端已能同時顯示字串與物件形狀的重點（[S0A-006](../S0-A/issues.md)）。
+S0-A PR 5b（`key_points` 物件形狀，K6）已在 PR 1 之後合併：PR 1 起前端已能同時顯示字串與物件形狀的重點（[S0A-006](../S0-A/issues.md)）。
 
 ## 驗收條件（§5.2）進度
 

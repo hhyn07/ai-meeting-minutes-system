@@ -34,6 +34,7 @@ docs/
       PR3-migrations.md    PR 3：同上
       PR4-hooks.md         PR 4：同上
       PR5a-fake-llm.md     PR 5a：FAKE_LLM、generated_at、template 欄位
+      PR5b-key-points.md   PR 5b：key_points 物件形狀（K6）
       issues.md            待解決問題與改善紀錄
     S0-B/                  前端接縫與 Mock（hhyn07）
       README.md            範圍、PR 拆分、進度
