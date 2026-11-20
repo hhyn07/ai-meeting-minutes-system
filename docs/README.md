@@ -12,6 +12,7 @@ docs/
   modules/
     baseline/              v0.3 既有功能（不屬於任何新模組的問題記在這裡）
       issues.md
+      BL-001-transcript-size.md  BL-001 修正：原因、修正、檢測、錯誤與處理、code review
     S0-A/                  後端接縫與共用欄位（成員 A）
       README.md            範圍、PR 拆分、進度
       PR1-routes-split.md  PR 1：重構內容、個別功能檢測、錯誤與處理、code review

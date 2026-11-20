@@ -23,9 +23,17 @@ def _present(upload: UploadFile | None) -> bool:
     return upload is not None and bool(upload.filename)
 
 
+# Starlette 預設每個「非檔案」表單欄位上限 1 MB，比逐字稿上限（MAX_TRANSCRIPT_KB，預設 2 MB）小，
+# 1～2 MB 的貼上逐字稿會在進到下方的大小檢查前就被擋成 400（BL-001）。
+# 上限放寬到 3 倍：urlencoded 送出時每個非 ASCII 位元組會變成 %XX（3 個位元組），
+# 3 倍可確保任何「解碼後不超過上限」的逐字稿都能進來，超過上限者由 _create_from_transcript 回 413。
+TRANSCRIPT_FIELD_LIMIT = 3 * config.MAX_TRANSCRIPT_KB * 1024 + 1024
+
+
 # ---------- 建立 ----------
 
-@router.post("/meetings", status_code=201, response_model=MeetingCreated)
+@router.post("/meetings", status_code=201, response_model=MeetingCreated,
+             form_limits={"max_part_size": TRANSCRIPT_FIELD_LIMIT})
 async def create_meeting(
     background_tasks: BackgroundTasks,
     file: UploadFile | None = File(None),
