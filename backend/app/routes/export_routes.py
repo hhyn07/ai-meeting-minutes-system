@@ -4,9 +4,10 @@ from urllib.parse import quote
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
 
-from .. import db
+from .. import db, hooks
 from ..errors import AppError
 from ..services import export
+from ..services.export_model import ExportModel
 from ..deps import require_meeting
 
 router = APIRouter(prefix="/api")
@@ -16,14 +17,28 @@ def _disposition(name: str, fallback: str) -> str:
     return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"
 
 
-@router.get("/meetings/{meeting_id}/export.md")
-def export_markdown(meeting_id: str):
+def _export(meeting_id: str, ext: str) -> Response:
+    """所有匯出格式共用（K2 register_exporter、K9 ExportModel）。"""
     meeting = require_meeting(meeting_id)
+    exporter = hooks.get_exporter(ext)
+    if exporter is None:
+        raise AppError("NOT_FOUND", 404, f"不支援的匯出格式「{ext}」")
     if meeting["status"] != "done":
         raise AppError("INVALID_STATE", 409, "會議尚未完成，無法匯出")
-    md = export.build_markdown(meeting, db.get_result(meeting_id))
-    return Response(md.encode("utf-8"), media_type="text/markdown; charset=utf-8",
-                    headers={"Content-Disposition": _disposition(export.export_filename(meeting), "export.md")})
+    body = exporter.builder(ExportModel.load(meeting), {})
+    return Response(body, media_type=exporter.media_type, headers={
+        "Content-Disposition": _disposition(export.export_filename(meeting, exporter.ext), f"export.{exporter.ext}")})
+
+
+@router.get("/meetings/{meeting_id}/export.md")
+def export_markdown(meeting_id: str):
+    return _export(meeting_id, "md")
+
+
+@router.get("/meetings/{meeting_id}/export.{ext}")
+def export_any(meeting_id: str, ext: str):
+    """通用匯出端點：格式由模組以 hooks.register_exporter 登記（例：M11 docx）。"""
+    return _export(meeting_id, ext)
 
 
 def _transcript_segments(meeting_id: str) -> tuple[dict, list[dict]]:

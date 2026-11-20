@@ -22,6 +22,7 @@ OWNERSHIP = {
                    ("POST", "/api/meetings/{meeting_id}/summarize")},
     items: {("PATCH", "/api/meetings/{meeting_id}/action-items/{item_id}")},
     export_routes: {("GET", "/api/meetings/{meeting_id}/export.md"),
+                    ("GET", "/api/meetings/{meeting_id}/export.{ext}"),   # S0-A PR 4：通用匯出端點
                     ("GET", "/api/meetings/{meeting_id}/transcript.txt"),
                     ("GET", "/api/meetings/{meeting_id}/transcript.srt")},
     health: {("GET", "/api/health")},

@@ -3,10 +3,10 @@ import uuid
 from datetime import date
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
-from .. import config, db
+from .. import config, db, hooks
 from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingList, MeetingOut
 from ..services import audio, pipeline, transcript_import
@@ -138,14 +138,17 @@ async def _create_from_transcript(background_tasks, meeting_id, transcript_file,
 
 @router.get("/meetings", response_model=MeetingList)
 def list_meetings(
+    request: Request,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     status: str | None = Query(None),
 ):
     if status is not None and status not in STATUSES:
         raise AppError("VALIDATION_ERROR", 422, f"欄位 status 不合法：可用值為 {', '.join(STATUSES)}")
+    extra = hooks.build_meeting_filters(dict(request.query_params))   # K2 register_meeting_filter
     items, total = db.list_meetings(limit=limit, offset=offset, status=status,
-                                    owner_id=scope().owner_id)   # 跨會議查詢必須帶範圍（K3）
+                                    owner_id=scope().owner_id,      # 跨會議查詢必須帶範圍（K3）
+                                    extra=extra)
     return {"items": items, "total": total}
 
 
@@ -159,4 +162,7 @@ def get_meeting(meeting_id: str):
     else:
         # 逐字稿先於摘要輸出：轉寫進行中、摘要中、失敗、僅轉寫完成時都帶出已有的逐字稿
         meeting["transcript"] = db.get_segments(meeting_id)
-    return meeting
+    added = hooks.run_meeting_views(meeting)                          # K2 add_meeting_view
+    # MeetingOut 允許額外欄位（給擴充點用），所以只放「宣告過的欄位＋擴充點新增的欄位」，
+    # 避免 owner_id、is_demo 等資料庫欄位漏進回應。
+    return {k: v for k, v in meeting.items() if k in MeetingOut.model_fields or k in added}

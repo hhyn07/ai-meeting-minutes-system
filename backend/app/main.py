@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
 
-from . import config, db, errors, routes
+from . import baseline, config, db, errors, plugins, routes
 from .services import maintenance
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -44,6 +44,32 @@ def include_route_modules(app: FastAPI) -> list[str]:
     return mounted
 
 
-app = FastAPI(title="AI 會議記錄系統", version=config.VERSION, lifespan=lifespan)
-errors.register(app)
-include_route_modules(app)
+def load_plugins() -> list[str]:
+    """自動匯入 app/plugins/ 下所有模組（依檔名排序；底線開頭不匯入），讓它們登記擴充點。
+
+    匯入失敗只記錄日誌並略過（S0A-004）：選做模組壞掉不應讓整個服務起不來。回傳成功匯入的名稱。
+    """
+    loaded = []
+    for info in sorted(pkgutil.iter_modules(plugins.__path__), key=lambda m: m.name):
+        if info.name.startswith("_"):
+            continue
+        try:
+            importlib.import_module(f"{plugins.__name__}.{info.name}")
+        except Exception as e:  # noqa: BLE001
+            log.error("外掛 %s 匯入失敗（%s），已略過", info.name, type(e).__name__)
+            continue
+        loaded.append(info.name)
+    return loaded
+
+
+def create_app() -> FastAPI:
+    """建立應用：基線登記 → 外掛登記 → 掛載路由。新模組只要新增檔案，不必修改這裡。"""
+    application = FastAPI(title="AI 會議記錄系統", version=config.VERSION, lifespan=lifespan)
+    errors.register(application)
+    baseline.register()
+    load_plugins()
+    include_route_modules(application)
+    return application
+
+
+app = create_app()

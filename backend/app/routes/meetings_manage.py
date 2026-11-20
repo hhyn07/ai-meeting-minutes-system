@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from fastapi.responses import Response
 
-from .. import config, db
+from .. import config, db, hooks
 from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingPatch
 from ..services import pipeline
@@ -39,6 +39,7 @@ def delete_meeting(meeting_id: str):
     if audio_path:
         Path(audio_path).unlink(missing_ok=True)
     shutil.rmtree(config.tmp_dir() / meeting_id, ignore_errors=True)
+    hooks.run_meeting_deleted(meeting_id)               # K2：模組清理私有資源（出錯只記錄）
     return Response(status_code=204)
 
 

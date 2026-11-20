@@ -1,7 +1,7 @@
 """Pydantic：Gemini 輸出驗證（逐字稿與摘要）與 API 回應模型。"""
 from typing import Optional, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 UNASSIGNED = "未指定"
 
@@ -162,6 +162,9 @@ class DecisionOut(BaseModel):
 
 
 class MeetingOut(BaseModel):
+    # 允許擴充點（hooks.add_meeting_view）加欄位，例如 summary_stale、unverified_ratio（K2）
+    model_config = ConfigDict(extra="allow")
+
     id: str
     title: str
     meeting_date: str
