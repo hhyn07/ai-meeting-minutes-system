@@ -1,0 +1,70 @@
+"""摘要結果：summaries、action_items、decisions 的整批寫入與讀取。"""
+import json
+from typing import Any
+
+from .core import _src, connect, now_iso
+from .transcript import get_segments
+
+
+def clear_summary(meeting_id: str) -> None:
+    with connect() as c:
+        c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
+        c.execute("DELETE FROM action_items WHERE meeting_id=?", (meeting_id,))
+        c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
+
+
+def save_summary(
+    meeting_id: str, overview: str, key_points: list[str],
+    action_items: list[dict[str, Any]], decisions: list[dict[str, Any]],
+) -> None:
+    """同一個交易內寫入 summary、action_items、decisions，並把狀態設為 done。
+
+    source_sec 為 None 代表「來源未確認」，以 -1 存放（欄位為 NOT NULL）。
+    """
+    def sec(item: dict[str, Any]) -> float:
+        return -1.0 if item.get("source_sec") is None else float(item["source_sec"])
+
+    with connect() as c:
+        c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
+        c.execute("DELETE FROM action_items WHERE meeting_id=?", (meeting_id,))
+        c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
+        c.execute(
+            "INSERT INTO summaries (meeting_id, overview, key_points) VALUES (?,?,?)",
+            (meeting_id, overview, json.dumps(key_points, ensure_ascii=False)),
+        )
+        c.executemany(
+            "INSERT INTO action_items (meeting_id, owner, task, due, source_sec, source_idx)"
+            " VALUES (?,?,?,?,?,?)",
+            [(meeting_id, a["owner"], a["task"], a["due"], sec(a), a.get("source_idx"))
+             for a in action_items],
+        )
+        c.executemany(
+            "INSERT INTO decisions (meeting_id, content, source_sec, source_idx) VALUES (?,?,?,?)",
+            [(meeting_id, d["content"], sec(d), d.get("source_idx")) for d in decisions],
+        )
+        c.execute(
+            "UPDATE meetings SET status='done', failed_stage=NULL, error_message=NULL,"
+            " updated_at=? WHERE id=?", (now_iso(), meeting_id),
+        )
+
+
+def get_result(meeting_id: str) -> dict[str, Any]:
+    """逐字稿、摘要、待辦、決議。"""
+    with connect() as c:
+        s = c.execute("SELECT overview, key_points FROM summaries WHERE meeting_id=?",
+                      (meeting_id,)).fetchone()
+        items = c.execute(
+            "SELECT id, owner, task, due, is_done, source_sec, source_idx FROM action_items"
+            " WHERE meeting_id=? ORDER BY id", (meeting_id,)).fetchall()
+        decs = c.execute(
+            "SELECT id, content, source_sec, source_idx FROM decisions WHERE meeting_id=? ORDER BY id",
+            (meeting_id,)).fetchall()
+    summary = None
+    if s is not None:
+        summary = {"overview": s["overview"], "key_points": json.loads(s["key_points"])}
+    return {
+        "transcript": get_segments(meeting_id),
+        "summary": summary,
+        "action_items": [_src(r) | {"is_done": bool(r["is_done"])} for r in items],
+        "decisions": [_src(r) for r in decs],
+    }

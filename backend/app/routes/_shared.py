@@ -1,28 +1,15 @@
-"""多個路由模組共用的小工具（底線開頭：不會被 main.py 當成路由模組自動掛載）。"""
+"""多個路由模組共用的欄位驗證（底線開頭的檔名：不會被 main.py 當成路由模組自動掛載）。
+
+取得會議請用 app.deps.require_meeting()（契約 K3），不要放在這裡。
+"""
 import re
 from datetime import date
 
-from .. import config, db
+from .. import config
 from ..errors import AppError
 
-# ---------- 取得會議 ----------
 
-
-def _require(meeting_id: str) -> dict:
-    meeting = db.get_meeting(meeting_id)
-    if meeting is None:
-        raise AppError("NOT_FOUND", 404, "找不到這場會議")
-    return meeting
-
-
-def _require_idle(meeting: dict, action: str) -> None:
-    if meeting["status"] in db.PROCESSING:
-        raise AppError("INVALID_STATE", 409, f"會議處理中，無法{action}")
-
-
-# ---------- 欄位驗證（建立與修改共用） ----------
-
-def _check_title(title: str) -> str:
+def check_title(title: str) -> str:
     title = (title or "").strip()
     if not title:
         raise AppError("VALIDATION_ERROR", 422, "標題不可空白")
@@ -31,7 +18,7 @@ def _check_title(title: str) -> str:
     return title
 
 
-def _check_date(value: str | None) -> str:
+def check_date(value: str | None) -> str:
     if value is None or not value.strip():
         return date.today().isoformat()
     value = value.strip()
@@ -44,7 +31,7 @@ def _check_date(value: str | None) -> str:
     return value
 
 
-def _check_participants(value: str | list[str] | None) -> list[str]:
+def check_participants(value: str | list[str] | None) -> list[str]:
     if isinstance(value, list):
         names = [p.strip() for p in value if isinstance(p, str) and p.strip()]
     else:
