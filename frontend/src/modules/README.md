@@ -6,7 +6,7 @@
 src/modules/<模組>/
   index.ts     入口：只做 registerSlot()（自動載入，不用改任何地方）
   api.ts       本模組的 API 呼叫（用 ../../api/http 的 request()）
-  mock.ts      VITE_MOCK=1 時的假資料處理器（S0-B PR 3 起）
+  mock.ts      VITE_MOCK=1（npm run dev:mock）時的假端點：registerMock(method, path, handler)，只在 Mock 模式載入
   *.tsx        元件
 ```
 

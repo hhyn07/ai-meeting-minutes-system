@@ -14,7 +14,7 @@
 |---|---|---|---|
 | 1 | `api/`（`http.ts`、`types.ts`、`meetings.ts`）、`slots.ts`＋`<Slot>`、`modules/*` 自動載入、導覽列與路由改走槽位、Vitest | ✅ 已合併進 `main`（分支 `a/s0b-slots`，本機 `--no-ff` merge） | [PR1-slots.md](PR1-slots.md) |
 | 2 | 拆結果頁：`ResultPage`、`ResultContext`、`SummaryTab`（四個區塊經 `result.summary.sections` 登記）、`TranscriptTab`（句列經 `result.transcript.row`）、其餘 result.* 槽位、`?seg=`／`?tab=` 深層連結；列表與新增頁的槽位 | ✅ 已合併進 `main`（分支 `a/s0b-result`） | [PR2-result-page.md](PR2-result-page.md) |
-| 3 | Mock 層（`VITE_MOCK=1` 攔截 `/api/*`，各模組 `mock.ts`；done／轉寫中／failed 三種 fixtures） | 🔲 | — |
+| 3 | Mock 層（`VITE_MOCK=1` 攔截 `/api/*`，各模組 `mock.ts`；done／轉寫中／failed 三種 fixtures） | ✅ 已合併進 `main`（分支 `a/s0b-mock`） | [PR3-mock.md](PR3-mock.md) |
 | 4 | CI（後端 pytest、前端型別檢查、build、Vitest）＋零修改擴充驗收（`modules/_example`） | 🔲 | — |
 
 S0-A PR 5b（`key_points` 物件形狀，K6）已在 PR 1 之後合併：PR 1 起前端已能同時顯示字串與物件形狀的重點（[S0A-006](../S0-A/issues.md)）。
@@ -22,7 +22,7 @@ S0-A PR 5b（`key_points` 物件形狀，K6）已在 PR 1 之後合併：PR 1 �
 ## 驗收條件（§5.2）進度
 
 - [ ] 零修改擴充測試：只新增 `modules/_example/`，列表頁、結果頁顯示其元件、可進入其路由（PR 4；PR 1 已有槽位層級的單元測試 `App.test.tsx`）
-- [ ] `VITE_MOCK=1`、不啟動後端時可瀏覽列表、三種狀態的結果頁、新增頁（PR 3）
+- [x] `VITE_MOCK=1`、不啟動後端時可瀏覽列表、三種狀態的結果頁、新增頁（PR 3：`mock.test.tsx`＋瀏覽器實測）
 - [x] 拆分後的結果頁以 v0.3 流程逐項比對無差異（PR 2：自動化 16 項＋瀏覽器實測；刻意的畫面差異列在 PR2 §1.5）
 - [ ] CI 全綠（PR 4）
 

@@ -81,6 +81,19 @@ export const failedMeeting: Meeting = {
 
 export const fixtureMeetings: Meeting[] = [doneMeeting, transcribingMeeting, failedMeeting];
 
+/** 長會議（約 60 分鐘、1000 句），用來量測逐字稿分頁的渲染（S0B-005）。只放在 Mock 的列表裡。 */
+export const longMeeting: Meeting = {
+  ...doneMeeting,
+  id: "demo-long",
+  title: "長會議（1000 句，效能測試用）",
+  meeting_date: "2026-11-17",
+  duration_sec: 3600,
+  transcript: Array.from({ length: 1000 }, (_, i) => ({
+    idx: i, start_sec: i * 3.6, end_sec: i * 3.6 + 3.5, speaker: i % 2 ? "小華" : "小明",
+    text: `第 ${i + 1} 句：這是用來測試長逐字稿顯示效能的自編內容。`,
+  })),
+};
+
 export function toListItem(m: Meeting): MeetingListItem {
   const actions = m.action_items ?? [];
   return {
