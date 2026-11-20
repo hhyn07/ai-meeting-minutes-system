@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, deleteMeeting, listMeetings, type MeetingListItem } from "../api";
+import Slot from "../components/Slot";
 import StatusBadge, { isProcessing, STATUS_LABEL } from "../components/StatusBadge";
 import type { Status } from "../api";
 
@@ -12,12 +13,13 @@ export default function MeetingList() {
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [status, setStatus] = useState("");
+  const [extraQuery, setExtraQuery] = useState<Record<string, string>>({});   // list.filters 的模組篩選
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const r = await listMeetings({ limit: PAGE, offset, status: status || undefined });
+      const r = await listMeetings({ limit: PAGE, offset, status: status || undefined, extra: extraQuery });
       setItems(r.items);
       setTotal(r.total);
       setError(null);
@@ -27,7 +29,7 @@ export default function MeetingList() {
     } finally {
       setLoaded(true);
     }
-  }, [offset, status]);
+  }, [offset, status, extraQuery]);
 
   useEffect(() => {
     void load();
@@ -51,6 +53,17 @@ export default function MeetingList() {
     }
   };
 
+  const setQuery = useCallback((name: string, value: string | null) => {
+    setOffset(0);
+    setExtraQuery((q) => {
+      const next = { ...q };
+      if (value === null || value === "") delete next[name];
+      else next[name] = value;
+      return next;
+    });
+  }, []);
+  const filtered = Boolean(status) || Object.keys(extraQuery).length > 0;
+
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const page = Math.floor(offset / PAGE) + 1;
 
@@ -67,6 +80,7 @@ export default function MeetingList() {
               {FILTERS.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
             </select>
           </label>
+          <Slot name="list.filters" props={{ query: extraQuery, setQuery }} />
           <Link to="/new" className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">新增會議</Link>
         </div>
       </div>
@@ -75,9 +89,10 @@ export default function MeetingList() {
 
       {loaded && items.length === 0 && !error ? (
         <div className="rounded-lg border border-dashed bg-white p-10 text-center">
-          <p className="font-medium">{status ? "沒有符合條件的會議" : "還沒有任何會議"}</p>
+          <p className="font-medium">{filtered ? "沒有符合條件的會議" : "還沒有任何會議"}</p>
           <p className="mt-1 text-sm text-slate-500">上傳音檔、直接錄音，或貼上逐字稿，就能產生逐字稿、摘要、待辦與決議。</p>
           <Link to="/new" className="mt-4 inline-block rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">新增會議</Link>
+          <Slot name="list.empty" props={{ filtered }} />
         </div>
       ) : (
         <ul className="divide-y rounded-lg border bg-white">
@@ -87,6 +102,7 @@ export default function MeetingList() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link to={`/meetings/${m.id}`} className="font-medium text-indigo-700 hover:underline">{m.title}</Link>
                   <StatusBadge status={m.status} />
+                  <Slot name="list.rowBadges" props={{ meeting: m }} />
                 </div>
                 <p className="mt-0.5 text-sm text-slate-500">
                   {m.meeting_date}　參與者：{m.participants.length ? m.participants.join("、") : "未填"}

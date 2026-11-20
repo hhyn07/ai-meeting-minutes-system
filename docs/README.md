@@ -39,6 +39,7 @@ docs/
     S0-B/                  前端接縫與 Mock（hhyn07）
       README.md            範圍、PR 拆分、進度
       PR1-slots.md         PR 1：API 拆分、槽位、模組自動載入、Vitest
+      PR2-result-page.md   PR 2：拆結果頁、ResultContext、列表與新增頁的槽位
       issues.md            待解決問題與改善紀錄
 ```
 

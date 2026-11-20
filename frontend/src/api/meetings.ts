@@ -12,6 +12,8 @@ export interface CreateInput {
   participants: string;
   keepAudio: boolean;
   summarize: boolean;
+  /** 模組在 new.* 槽位加的表單欄位（例：M07 的 template），原樣送出 */
+  extra?: Record<string, string>;
 }
 
 export function createMeeting(input: CreateInput): Promise<{ id: string; status: Status }> {
@@ -24,13 +26,18 @@ export function createMeeting(input: CreateInput): Promise<{ id: string; status:
   fd.append("participants", input.participants);
   fd.append("keep_audio", String(input.keepAudio));
   fd.append("summarize", String(input.summarize));
+  for (const [k, v] of Object.entries(input.extra ?? {})) fd.append(k, v);
   return request("/api/meetings", { method: "POST", body: fd });
 }
 
 export const getMeeting = (id: string) => request<Meeting>(`/api/meetings/${enc(id)}`);
-export const listMeetings = (p: { limit: number; offset: number; status?: string }) =>
-  request<{ items: MeetingListItem[]; total: number }>(
-    `/api/meetings?limit=${p.limit}&offset=${p.offset}${p.status ? `&status=${enc(p.status)}` : ""}`);
+/** extra：模組在 list.filters 加的查詢參數（後端以 register_meeting_filter 處理，K2） */
+export const listMeetings = (p: { limit: number; offset: number; status?: string; extra?: Record<string, string> }) => {
+  const q = new URLSearchParams({ limit: String(p.limit), offset: String(p.offset) });
+  if (p.status) q.set("status", p.status);
+  for (const [k, v] of Object.entries(p.extra ?? {})) if (!q.has(k)) q.set(k, v);
+  return request<{ items: MeetingListItem[]; total: number }>(`/api/meetings?${q.toString()}`);
+};
 export const updateMeeting = (id: string, body: { title: string; meeting_date: string; participants: string }) =>
   request<{ id: string }>(`/api/meetings/${enc(id)}`, jsonBody("PATCH", body));
 export const deleteMeeting = (id: string) => request<void>(`/api/meetings/${enc(id)}`, { method: "DELETE" });

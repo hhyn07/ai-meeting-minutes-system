@@ -12,6 +12,7 @@
  */
 import type { ComponentType } from "react";
 import type { Meeting, MeetingListItem, SourceRef } from "./api/types";
+import type { ResultContextValue } from "./result/ResultContext";
 
 interface Base<C> {
   id: string;
@@ -35,26 +36,40 @@ export interface RouteItem extends Base<void> {
   component: ComponentType;
 }
 
-/** 來源跳轉處理器（result.jumpHandlers）：依 order 全部執行。 */
-export interface JumpHandlerItem extends Base<{ meeting: Meeting }> {
-  handle: (src: SourceRef, ctx: { meeting: Meeting }) => void;
+/** 來源跳轉處理器（result.jumpHandlers）：點來源標籤時依 order 全部執行，ctx 是整個 ResultContext。 */
+export interface JumpHandlerItem extends Base<ResultContextValue> {
+  handle: (src: SourceRef, ctx: ResultContextValue) => void;
 }
 
-/** 傳給 list.rowBadges 等「單場會議」槽位的內容 */
+/** 傳給結果頁槽位元件的 props（也作為 when 的參數）。其他資料請用 useResult() 取得。 */
 export interface MeetingProps { meeting: Meeting }
+
+/** 新增頁槽位（new.*）的 props：模組可以加表單欄位，送出時會一起送到 POST /api/meetings。 */
+export interface NewMeetingProps {
+  /** 目前選的輸入方式 */
+  tab: "upload" | "record" | "paste";
+  /** 模組加的表單欄位（例：M07 的 template） */
+  extra: Record<string, string>;
+  setExtra: (name: string, value: string | null) => void;
+}
+
+/** 列表頁槽位（list.filters）的 props：模組可以加查詢參數，會帶到 GET /api/meetings（K2 register_meeting_filter）。 */
+export interface ListFilterProps {
+  query: Record<string, string>;
+  setQuery: (name: string, value: string | null) => void;
+}
 
 /**
  * 全部槽位與各自的項目型別。新增槽位要走契約變更（§8.3），不在這裡隨意加。
- * result.* 的元件會從 ResultContext 取得 meeting 等資料（S0-B PR 2 起），所以 props 為空。
  */
 export interface SlotMap {
   "nav.links": NavLinkItem;
   routes: RouteItem;
-  "list.filters": ComponentSlot<Record<string, never>, void>;
+  "list.filters": ComponentSlot<ListFilterProps>;
   "list.rowBadges": ComponentSlot<{ meeting: MeetingListItem }>;
-  "list.empty": ComponentSlot<Record<string, never>, void>;
-  "new.inputTabs": ComponentSlot<Record<string, never>, void>;
-  "new.options": ComponentSlot<Record<string, never>, void>;
+  "list.empty": ComponentSlot<{ filtered: boolean }>;
+  "new.inputTabs": ComponentSlot<NewMeetingProps>;
+  "new.options": ComponentSlot<NewMeetingProps>;
   "result.banner": ComponentSlot<MeetingProps>;
   "result.topbar": ComponentSlot<MeetingProps>;
   "result.headerActions": ComponentSlot<MeetingProps>;

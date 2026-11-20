@@ -17,7 +17,7 @@
 | S0A-011 | Docker 驗證每次都重新 `apt-get`／`pip`，網路慢時要 8 分鐘以上 | 🔴 | 做一個預裝 ffmpeg 與相依套件的測試映像（或等 S0-B 的 CI 就緒後交給 CI） |
 | S0A-012 | Docker Desktop 沒有正常關閉時會留下 socket 檔，下次啟動卡在錯誤視窗（[PR1 E4](PR1-routes-split.md)）；2026-11-20 下午又發生一次 | 🔴 | 每次照 E4 處理（Quit → 從 WSL 刪除 → 重啟）；根本原因在 Docker Desktop，本專案無法修，只能記錄。收工前請用 Docker Desktop 的 Quit 正常關閉 |
 | S0A-013 | 疊加 PR 合併順序：PR #1 合併後，PR #2 的 base 沒有先改成 `main`，結果 PR #2 被合進 `a/s0-routes-split`，`main` 沒有拿到 | 🟢 | 已用本機 merge 補進 `main`（見處理紀錄）；之後的 PR 一律直接以 `main` 為 base |
-| S0A-014 | `FAKE_LLM` 開啟時 `llm_configured` 為 `false`，現有前端會顯示「未設定金鑰」提示 | 🔴 | S0-B：前端讀 `/api/health` 的 `fake_llm`，為真時改顯示「示範用固定內容」（PR5a CR-1） |
+| S0A-014 | `FAKE_LLM` 開啟時 `llm_configured` 為 `false`，現有前端會顯示「未設定金鑰」提示 | 🟢 | S0-B：前端讀 `/api/health` 的 `fake_llm`，為真時改顯示「示範用固定內容」（PR5a CR-1） |
 
 ## 處理紀錄
 
@@ -37,3 +37,4 @@
 - **S0A-009 → 🟢（PR 5a）**：建立會議（表單欄位 `template`，沒填＝`general`）與 `PATCH /meetings/{id}`（`template`）都以 `check_template()` 對照 `hooks.register_template` 的登記表驗證，未登記或空白回 422；`MeetingOut` 回傳 `template`。
 - **S0A-006 → 🟡（S0-B PR 1）**：前端 `Summary.key_points` 型別改為「字串或物件」，結果頁兩種都能顯示；型別檢查在改型別時就抓到了舊寫法會壞的地方。等 PR 5b 合併後再確認。
 - **S0A-006 → 🟢（PR 5b）**：後端改存物件、讀取時把舊的字串轉成物件（`db.text_items`），API 一律回傳物件；前端在 S0-B PR 1 已能顯示兩種形狀，所以合併順序不再有空窗。
+- **S0A-014 → 🟢（S0-B PR 2）**：前端讀 `fake_llm`，顯示開發模式提示、不顯示「未設定金鑰」。
