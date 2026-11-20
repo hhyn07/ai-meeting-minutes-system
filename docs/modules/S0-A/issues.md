@@ -8,10 +8,11 @@
 | S0A-002 | 路由模組跨檔匯入 `_shared` 的私有函式 | 🟢 | PR 2 已解決（見處理紀錄） |
 | S0A-003 | 自動掛載依檔名排序：未來若有模組新增 `GET /api/meetings/<固定字>` 這類單層路徑，可能被 `meetings_core` 的 `/api/meetings/{meeting_id}` 先比對到 | 🔴 | 寫進契約文件提醒；或加測試檢查 `/api/meetings/` 下不得新增單層固定路徑 |
 | S0A-004 | `plugins/` 匯入失敗時要讓服務啟動失敗，還是略過並記錄日誌 | 🔴 | PR 4 決定並寫入本資料夾 |
-| S0A-005 | `test_core.py:450` 直接替換 `db.MIGRATIONS`，改成命名遷移後一定要改寫，與驗收「既有測試全數通過」字面衝突 | 🔴 | PR 3：改寫但保留原本要驗的事（遷移失敗會回滾），PR 說明寫清楚原因 |
+| S0A-005 | `test_core.py:450` 直接替換 `db.MIGRATIONS`，改成命名遷移後一定要改寫，與驗收「既有測試全數通過」字面衝突 | 🟢 | PR 3 已解決，而且**不用改寫測試**（見處理紀錄） |
 | S0A-006 | PR 5 的 `key_points` 改成物件後，現有前端（`MeetingResult.tsx:276`）會因直接渲染物件而出錯 | 🔴 | PR 5 開工前與 B 約定合併順序 |
-| S0A-007 | `db.list_meetings(owner_id=…)` 的篩選分支用到 PR 3 才建立的 `meetings.owner_id` 欄位，目前沒有測試 | 🔴 | PR 3 建立 K1 欄位後補測試 |
+| S0A-007 | `db.list_meetings(owner_id=…)` 的篩選分支用到 PR 3 才建立的 `meetings.owner_id` 欄位，目前沒有測試 | 🟢 | PR 3 已補測試 |
 | S0A-008 | 路由以 `from ..deps import scope` 匯入，測試 monkeypatch `deps.scope` 不影響列表端點 | 🔴 | 交給 M17 參考：測試時改 patch 使用處，或路由改為 `deps.scope()` 呼叫 |
+| S0A-009 | K1 規定 `template` 在建立與 PATCH 時要對照模板登記表驗證，目前只有欄位，API 還不能設定 | 🔴 | PR 4 做出 `register_template` 之後（會新增 API 欄位，OpenAPI 會變，PR 說明要寫） |
 
 ## 處理紀錄
 
@@ -20,3 +21,6 @@
 - **S0A-001 → 🟢**：不在本機裝 ffmpeg，改在 `python:3.11-slim` 容器內安裝 ffmpeg 跑全部測試。本分支 82 passed／1 failed，`main` 72 passed／1 failed，唯一失敗兩邊相同（BL-001）；原本跑不了的 21 個全部通過。過程中 Docker Desktop 因殘留 socket 檔無法啟動，處理方式見 [PR1-routes-split.md E4](PR1-routes-split.md)。之後的 PR 都用同樣方式驗證。
 - **S0A-002 → 🟢（PR 2）**：`_require`、`_require_idle` 移到 `deps.require_meeting()`；`_shared.py` 只留欄位驗證，並改成公開名稱 `check_title`、`check_date`、`check_participants`。
 - PR 2 code review 新增 S0A-007、S0A-008。
+- **S0A-005 → 🟢（PR 3）**：legacy SQL 搬到 `migrations/legacy_00N_*.py`，但 `db.MIGRATIONS` 仍指向它們的 `up()`，legacy 執行器 `migrate()` 留在 `db/__init__.py`；所以既有測試替換 `db.MIGRATIONS` 仍然有效，**一行都不用改**。
+- **S0A-007 → 🟢（PR 3）**：`owner_id` 欄位建立後，新增 `test_list_meetings_filters_by_owner`、`test_require_meeting_with_matching_owner`。
+- PR 3 code review 新增 S0A-009。
