@@ -1,0 +1,35 @@
+{
+  "/api/health": [
+    "GET"
+  ],
+  "/api/meetings": [
+    "GET",
+    "POST"
+  ],
+  "/api/meetings/{meeting_id}": [
+    "DELETE",
+    "GET",
+    "PATCH"
+  ],
+  "/api/meetings/{meeting_id}/action-items/{item_id}": [
+    "PATCH"
+  ],
+  "/api/meetings/{meeting_id}/audio": [
+    "DELETE"
+  ],
+  "/api/meetings/{meeting_id}/export.md": [
+    "GET"
+  ],
+  "/api/meetings/{meeting_id}/retry": [
+    "POST"
+  ],
+  "/api/meetings/{meeting_id}/summarize": [
+    "POST"
+  ],
+  "/api/meetings/{meeting_id}/transcript.srt": [
+    "GET"
+  ],
+  "/api/meetings/{meeting_id}/transcript.txt": [
+    "GET"
+  ]
+}
