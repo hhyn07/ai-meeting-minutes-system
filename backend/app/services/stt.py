@@ -165,7 +165,11 @@ def transcribe_chunk(path: Path, offset: float, duration: float, hint: str = "")
     """轉寫一段音訊（約 STT_CHUNK_MIN 分鐘）。回傳 [{start, end, text}]，時間以整份音檔為基準。
 
     格式不合格時自動重試 1 次；錯誤訊息只含欄位名稱，不含音訊或逐字稿內容。
+    FAKE_LLM 開啟時不呼叫 Gemini，回傳 app/samples/ 的固定句子（不做簡繁轉換）。
     """
+    if config.FAKE_LLM:
+        from . import fake_llm
+        return build_segments(fake_llm.stt_items(), offset, duration, convert=lambda t: t)
     gemini.require_key()
     data = path.read_bytes()
     last_err = ""

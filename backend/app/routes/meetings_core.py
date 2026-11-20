@@ -11,7 +11,7 @@ from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingList, MeetingOut
 from ..services import audio, pipeline, transcript_import
 from ..deps import require_meeting, scope
-from ._shared import check_date, check_participants, check_title
+from ._shared import DEFAULT_TEMPLATE, check_date, check_participants, check_template, check_title
 
 router = APIRouter(prefix="/api")
 
@@ -44,8 +44,9 @@ async def create_meeting(
     participants: str | None = Form(None),
     keep_audio: bool = Form(True),
     summarize: bool = Form(True),
+    template: str | None = Form(None),
 ):
-    """音檔、逐字稿檔案、貼上的逐字稿三者擇一。"""
+    """音檔、逐字稿檔案、貼上的逐字稿三者擇一。template 為會議類型模板 id，沒填＝general（K1）。"""
     has_audio, has_tfile = _present(file), _present(transcript_file)
     has_text = bool(transcript_text and transcript_text.strip())
     if has_audio + has_tfile + has_text != 1:
@@ -60,19 +61,20 @@ async def create_meeting(
     title = check_title(title)
     meeting_date = check_date(meeting_date)
     names = check_participants(participants)
+    template = check_template(template if template and template.strip() else DEFAULT_TEMPLATE)
     meeting_id = str(uuid.uuid4())
 
     if has_audio:
         await _create_from_audio(background_tasks, meeting_id, file, title, meeting_date, names,
-                                 keep_audio, summarize)
+                                 keep_audio, summarize, template)
     else:
         await _create_from_transcript(background_tasks, meeting_id, transcript_file, transcript_text,
-                                      title, meeting_date, names, summarize)
+                                      title, meeting_date, names, summarize, template)
     return {"id": meeting_id, "status": "queued"}
 
 
 async def _create_from_audio(background_tasks, meeting_id, file, title, meeting_date, names,
-                             keep_audio, summarize) -> None:
+                             keep_audio, summarize, template) -> None:
     ext = Path(file.filename).suffix.lower()
     if ext not in config.ALLOWED_EXTENSIONS:
         raise AppError("UNSUPPORTED_FORMAT", 415,
@@ -102,12 +104,12 @@ async def _create_from_audio(background_tasks, meeting_id, file, title, meeting_
         raise
     db.create_meeting(id=meeting_id, title=title, meeting_date=meeting_date, participants=names,
                       audio_path=str(dest), duration_sec=duration, input_type="audio",
-                      keep_audio=keep_audio, want_summary=summarize)
+                      keep_audio=keep_audio, want_summary=summarize, template=template)
     background_tasks.add_task(pipeline.run_meeting, meeting_id)
 
 
 async def _create_from_transcript(background_tasks, meeting_id, transcript_file, transcript_text,
-                                  title, meeting_date, names, summarize) -> None:
+                                  title, meeting_date, names, summarize, template) -> None:
     limit = config.MAX_TRANSCRIPT_KB * 1024
     filename = None
     if _present(transcript_file):
@@ -130,7 +132,7 @@ async def _create_from_transcript(background_tasks, meeting_id, transcript_file,
     db.create_meeting(id=meeting_id, title=title, meeting_date=meeting_date, participants=names,
                       audio_path="", duration_sec=parsed.duration_sec, input_type="transcript",
                       want_summary=summarize, has_timestamps=parsed.has_timestamps,
-                      segments=parsed.segments)
+                      segments=parsed.segments, template=template)
     background_tasks.add_task(pipeline.run_meeting, meeting_id)
 
 

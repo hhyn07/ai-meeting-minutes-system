@@ -70,7 +70,12 @@ def summarize(transcript_text: str, participants: list[str] | None = None,
     """逐字稿 → 結構化結果。驗證不合格時附上錯誤訊息自動重試 1 次。
 
     rules：各模組以 hooks.add_prompt_rule 登記的補充規則（K2）；沒有規則時提示詞與 v0.3 完全相同。
+    FAKE_LLM 開啟時不呼叫 Gemini，回傳 app/samples/ 的固定摘要。
     """
+    if config.FAKE_LLM:
+        from . import fake_llm
+        return fake_llm.summary_output()
+
     from .prompt import rules_block
 
     gemini.require_key()

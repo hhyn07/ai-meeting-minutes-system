@@ -20,17 +20,19 @@ def save_summary(
     """同一個交易內寫入 summary、action_items、decisions，並把狀態設為 done。
 
     source_sec 為 None 代表「來源未確認」，以 -1 存放（欄位為 NOT NULL）。
+    generated_at（K1）寫入這次產生的時間，M05 用它判斷摘要是否過時。
     """
     def sec(item: dict[str, Any]) -> float:
         return -1.0 if item.get("source_sec") is None else float(item["source_sec"])
 
+    now = now_iso()
     with connect() as c:
         c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM action_items WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
         c.execute(
-            "INSERT INTO summaries (meeting_id, overview, key_points) VALUES (?,?,?)",
-            (meeting_id, overview, json.dumps(key_points, ensure_ascii=False)),
+            "INSERT INTO summaries (meeting_id, overview, key_points, generated_at) VALUES (?,?,?,?)",
+            (meeting_id, overview, json.dumps(key_points, ensure_ascii=False), now),
         )
         c.executemany(
             "INSERT INTO action_items (meeting_id, owner, task, due, source_sec, source_idx)"
@@ -44,7 +46,7 @@ def save_summary(
         )
         c.execute(
             "UPDATE meetings SET status='done', failed_stage=NULL, error_message=NULL,"
-            " updated_at=? WHERE id=?", (now_iso(), meeting_id),
+            " updated_at=? WHERE id=?", (now, meeting_id),
         )
 
 

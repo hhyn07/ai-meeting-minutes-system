@@ -19,7 +19,19 @@ def _float_or_none(name: str) -> float | None:
         return None
 
 
+def _bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    return raw in ("1", "true", "yes", "on")
+
+
 VERSION = "0.3"
+
+# ---------- 開發開關 ----------
+# FAKE_LLM=true：語音轉文字與摘要都不呼叫 Gemini，改回傳 app/samples/ 的固定內容，
+# 不需要金鑰就能走完「音檔／逐字稿 → 逐字稿 → 摘要」。只供開發與示範（規格書 v1.1 §3.2）。
+FAKE_LLM: bool = _bool("FAKE_LLM")
 
 # ---------- Gemini（語音轉文字與摘要都走 Gemini API） ----------
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()

@@ -21,7 +21,9 @@ async def lifespan(_: FastAPI):
     removed = maintenance.cleanup_orphans()
     if removed:
         log.info("已清除 %d 個殘留檔案", removed)
-    if not config.GEMINI_API_KEY:
+    if config.FAKE_LLM:
+        log.warning("FAKE_LLM 已開啟：語音轉文字與摘要都不呼叫 Gemini，回傳 app/samples/ 的固定內容（僅供開發與示範）")
+    elif not config.GEMINI_API_KEY:
         log.warning("未設定 GEMINI_API_KEY：語音轉文字與摘要都無法執行（/api/health 的 llm_configured 為 false）")
     yield
 

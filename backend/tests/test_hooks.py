@@ -79,7 +79,8 @@ def test_meeting_view_adds_field_without_leaking_db_columns(client):
     hooks.add_meeting_view(lambda m: m.update(zz_ratio=0.25))
     m = client.get(f"/api/meetings/{_done_meeting(client)}").json()
     assert m["zz_ratio"] == 0.25
-    for col in ("owner_id", "is_demo", "template", "series_id", "transcript_edited_at", "audio_path"):
+    # template 自 S0-A PR 5a 起是 MeetingOut 宣告的欄位（K1，可設定），所以不在這份清單裡
+    for col in ("owner_id", "is_demo", "series_id", "transcript_edited_at", "audio_path"):
         assert col not in m, f"資料庫欄位 {col} 不應出現在回應"
 
 

@@ -10,7 +10,7 @@ from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingPatch
 from ..services import pipeline
 from ..deps import require_meeting
-from ._shared import check_date, check_participants, check_title
+from ._shared import check_date, check_participants, check_template, check_title
 
 router = APIRouter(prefix="/api")
 
@@ -28,6 +28,8 @@ def patch_meeting(meeting_id: str, body: MeetingPatch):
         kwargs["meeting_date"] = check_date(fields["meeting_date"] or "")
     if "participants" in fields:
         kwargs["participants"] = check_participants(fields["participants"])
+    if "template" in fields:
+        kwargs["template"] = check_template(fields["template"])   # 明確送空值＝錯誤（422）
     db.update_meeting_fields(meeting_id, **kwargs)
     return {"id": meeting_id, "status": meeting["status"]}
 
