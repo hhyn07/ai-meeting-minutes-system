@@ -2,6 +2,20 @@
 
 規格以根目錄的 [README.md](../README.md)（規格書 v1.1）為準；本資料夾放**開發過程的紀錄**。
 
+## 分工（2026-11-20 變更）
+
+規格書 v1.1 §4.1、§8.1 的 A／B 分工已不適用，改為：
+
+| 負責人 | 範圍 |
+|---|---|
+| hhyn07 | S0 全部：S0-A（後端接縫與共用欄位）、S0-B（前端接縫與 Mock） |
+| 另一位同學 | M01～M06 |
+
+M01、M02、M05 的 PR 1 是 hhyn07 在分工變更前完成的，之後由另一位同學接手。
+
+- **順序：** S0 全部完成後，另一位同學才開始 M01～M06。
+- **審核：** S0 的 PR 由 hhyn07 自行審核合併，不需另一位同學審核。
+
 ## 結構
 
 每個功能模組一個子資料夾，**有關該功能的一切都寫在它自己的資料夾內**。模組編號對應規格書 §4.1。
@@ -13,14 +27,15 @@ docs/
     baseline/              v0.3 既有功能（不屬於任何新模組的問題記在這裡）
       issues.md
       BL-001-transcript-size.md  BL-001 修正：原因、修正、檢測、錯誤與處理、code review
-    S0-A/                  後端接縫與共用欄位（成員 A）
+    S0-A/                  後端接縫與共用欄位（hhyn07）
       README.md            範圍、PR 拆分、進度
       PR1-routes-split.md  PR 1：重構內容、個別功能檢測、錯誤與處理、code review
       PR2-db-deps.md       PR 2：同上
       PR3-migrations.md    PR 3：同上
       PR4-hooks.md         PR 4：同上
-    M01/                   語意驗證（成員 A）：README.md、PR1-backend.md、issues.md
-    M05/                   重新生成與合併（成員 A）：README.md、PR1-merge.md、issues.md
+    M01/                   語意驗證（另一位同學）：README.md、PR1-backend.md、issues.md
+    M05/                   重新生成與合併（另一位同學）：README.md、PR1-merge.md、issues.md
+    M02/                   待確認事項與重點來源（另一位同學）：README.md、PR1-schema.md、issues.md
       issues.md            待解決問題與改善紀錄
 ```
 
@@ -37,4 +52,4 @@ docs/
 ## 其他
 
 - 根目錄的 [prompt.txt](../prompt.txt) 依時間記錄給 AI 開發助手的指令原文。
-- 規格書 T-2 規劃的 `docs/STATUS.md`、`docs/contracts/`、`docs/changes/`、`docs/decisions/` 由成員 B 建立，本結構不影響它們。
+- 規格書 T-2 規劃的 `docs/STATUS.md`、`docs/contracts/`、`docs/changes/`、`docs/decisions/` 原本由成員 B 建立（新分工尚未指定 T-2 的負責人），本結構不影響它們。
