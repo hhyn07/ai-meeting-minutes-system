@@ -20,6 +20,7 @@ docs/
       PR3-migrations.md    PR 3：同上
       PR4-hooks.md         PR 4：同上
     M01/                   語意驗證（成員 A）：README.md、PR1-backend.md、issues.md
+    M05/                   重新生成與合併（成員 A）：README.md、PR1-merge.md、issues.md
       issues.md            待解決問題與改善紀錄
 ```
 
