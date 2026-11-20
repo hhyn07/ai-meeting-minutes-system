@@ -10,7 +10,7 @@
 
 | PR | 內容 | 狀態 | 文件 |
 |---|---|---|---|
-| 1 | 拆路由：`routes/meetings.py` → 6 個模組；`main.py` 自動掛載 | ✅ 完成，待 commit／PR | [PR1-routes-split.md](PR1-routes-split.md) |
+| 1 | 拆路由：`routes/meetings.py` → 6 個模組；`main.py` 自動掛載 | ✅ 完成，已開 [PR #1](https://github.com/hhyn07/ai-meeting-minutes-system/pull/1)，待 B 審核（動到 `main.py`） | [PR1-routes-split.md](PR1-routes-split.md) |
 | 2 | 拆資料層 `db.py` → `db/`；`deps.py`（`require_meeting`、`scope`）＋ K3 契約測試 | 🔲 | — |
 | 3 | 命名遷移 `schema_migrations` ＋ K1 共用欄位遷移 | 🔲 | — |
 | 4 | 擴充點 `hooks.py`、`plugins/`、`prompt.py`、`postprocess.py`、`exporters/`、`export_model.py`、`similarity.py` | 🔲 | — |
