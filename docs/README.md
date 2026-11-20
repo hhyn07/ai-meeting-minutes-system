@@ -35,7 +35,13 @@ docs/
       PR4-hooks.md         PR 4：同上
       PR5a-fake-llm.md     PR 5a：FAKE_LLM、generated_at、template 欄位
       issues.md            待解決問題與改善紀錄
+    S0-B/                  前端接縫與 Mock（hhyn07）
+      README.md            範圍、PR 拆分、進度
+      PR1-slots.md         PR 1：API 拆分、槽位、模組自動載入、Vitest
+      issues.md            待解決問題與改善紀錄
 ```
+
+前端模組的寫法另見 [`frontend/src/modules/README.md`](../frontend/src/modules/README.md)。
 
 之後的模組（S0-B、M01～M06……）照同樣方式新增 `modules/<模組編號>/`。
 

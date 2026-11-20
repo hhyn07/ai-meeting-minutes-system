@@ -1,0 +1,38 @@
+# 前端模組（`src/modules/<模組>/`）
+
+規格書 v1.1 §3.3、契約 K8。每個功能模組一個資料夾，**只新增檔案，不修改共用檔**。
+
+```
+src/modules/<模組>/
+  index.ts     入口：只做 registerSlot()（自動載入，不用改任何地方）
+  api.ts       本模組的 API 呼叫（用 ../../api/http 的 request()）
+  mock.ts      VITE_MOCK=1 時的假資料處理器（S0-B PR 3 起）
+  *.tsx        元件
+```
+
+## 範例
+
+```ts
+// src/modules/search/index.ts
+import { registerSlot } from "../../slots";
+import SearchPage from "./SearchPage";
+
+registerSlot("nav.links", { id: "search", order: 150, to: "/search", label: "搜尋" });
+registerSlot("routes", { id: "search", order: 400, path: "/search", component: SearchPage });
+```
+
+## 規則
+
+- 可用的槽位與各自的欄位見 `src/slots.ts` 的 `SlotMap`。要新增槽位走契約變更（§8.3）。
+- `order` 決定位置；基線項目的 order 間隔 100（例：導覽列「會議列表」100、「新增會議」200）。
+- 要換掉基線的區塊：用相同的 `id`、較高的 `priority`。同 id 同 priority 會在開發模式報錯。
+- 元件出錯只會讓它自己消失；模組載入時丟例外只會略過那個模組（都會在主控台記錄）。
+- 要加 API 回應欄位的型別：用介面合併，不要改 `src/api/types.ts`：
+
+  ```ts
+  declare module "../../api/types" {
+    interface Meeting { summary_stale?: boolean }
+  }
+  ```
+
+- 底線開頭的資料夾（例：`_example`）不會被載入。

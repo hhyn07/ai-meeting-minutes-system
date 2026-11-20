@@ -1,9 +1,10 @@
 import { Link, Route, Routes } from "react-router-dom";
-import MeetingList from "./pages/MeetingList";
-import MeetingResult from "./pages/MeetingResult";
-import NewMeeting from "./pages/NewMeeting";
+import { getSlotItems } from "./slots";
 
+/** 導覽列與路由都來自槽位（nav.links、routes，K8）；基線的項目在 baseline.ts 登記。 */
 export default function App() {
+  const links = getSlotItems("nav.links");
+  const routes = getSlotItems("routes");
   return (
     <div className="min-h-screen">
       <header className="border-b bg-white">
@@ -12,16 +13,18 @@ export default function App() {
             AI 會議記錄系統
           </Link>
           <nav className="flex gap-4 text-sm text-slate-500">
-            <Link to="/" className="hover:text-indigo-700">會議列表</Link>
-            <Link to="/new" className="hover:text-indigo-700">新增會議</Link>
+            {links.map((l) => (
+              <Link key={l.id} to={l.to} className="hover:text-indigo-700">{l.label}</Link>
+            ))}
           </nav>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6">
         <Routes>
-          <Route path="/" element={<MeetingList />} />
-          <Route path="/new" element={<NewMeeting />} />
-          <Route path="/meetings/:id" element={<MeetingResult />} />
+          {routes.map((r) => {
+            const Page = r.component;
+            return <Route key={r.id} path={r.path} element={<Page />} />;
+          })}
           <Route path="*" element={<p className="py-10 text-center text-slate-500">找不到頁面</p>} />
         </Routes>
       </main>
