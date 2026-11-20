@@ -51,7 +51,7 @@ S0 全部合併後（`910ab6e..e8064ec`），請一個**沒有看過實作過程
 
 | 檔案 | 內容 |
 |---|---|
-| `tests/test_s0_review_fixes.py`（新，11 項） | 遷移呼叫 `executescript`／`commit`／`rollback` 被拒絕且整步回滾、可重來；原本的例外保留；`is_demo` 出現在單場與列表；後處理器回傳錯型別被略過；就地修改後丟例外不外洩；未預期的摘要錯誤不含內容（`error_message` 與日誌都檢查）；重點秒數由伺服器回填、不存在的句子 → 來源未確認、沒有時間戳記 → 0.0 |
+| `tests/test_s0_review_fixes.py`（新，10 項） | 遷移呼叫 `executescript`／`commit`／`rollback` 被拒絕且整步回滾、可重來；原本的例外保留；`is_demo` 出現在單場與列表；後處理器回傳錯型別被略過；就地修改後丟例外不外洩；未預期的摘要錯誤不含內容（`error_message` 與日誌都檢查）；重點秒數由伺服器回填、不存在的句子 → 來源未確認、沒有時間戳記 → 0.0 |
 | `tests/test_hooks.py` | meeting_view 不能改寫或刪除既有欄位；拒絕時的日誌不含內容；外露欄位清單拿掉 `is_demo` |
 | `tests/test_deps.py` | 替換 `deps.scope` 後列表立即只剩自己的會議（S0A-008） |
 | `tests/test_routes_split.py` | 子集合檢查；`/api/meetings/` 下沒有單層固定路徑（S0A-003） |
