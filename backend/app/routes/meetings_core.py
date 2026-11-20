@@ -1,0 +1,152 @@
+"""會議的建立與讀取（列表、單場）。"""
+import uuid
+from datetime import date
+from pathlib import Path
+
+from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
+
+from .. import config, db
+from ..errors import AppError
+from ..schemas import MeetingCreated, MeetingList, MeetingOut
+from ..services import audio, pipeline, transcript_import
+from ._shared import _check_date, _check_participants, _check_title, _require
+
+router = APIRouter(prefix="/api")
+
+CHUNK = 1024 * 1024
+STATUSES = ("queued", "transcribing", "summarizing", "transcribed", "done", "failed")
+
+
+def _present(upload: UploadFile | None) -> bool:
+    return upload is not None and bool(upload.filename)
+
+
+# ---------- 建立 ----------
+
+@router.post("/meetings", status_code=201, response_model=MeetingCreated)
+async def create_meeting(
+    background_tasks: BackgroundTasks,
+    file: UploadFile | None = File(None),
+    transcript_file: UploadFile | None = File(None),
+    transcript_text: str | None = Form(None),
+    title: str | None = Form(None),
+    meeting_date: str | None = Form(None),
+    participants: str | None = Form(None),
+    keep_audio: bool = Form(True),
+    summarize: bool = Form(True),
+):
+    """音檔、逐字稿檔案、貼上的逐字稿三者擇一。"""
+    has_audio, has_tfile = _present(file), _present(transcript_file)
+    has_text = bool(transcript_text and transcript_text.strip())
+    if has_audio + has_tfile + has_text != 1:
+        raise AppError("VALIDATION_ERROR", 422, "請在音檔、逐字稿檔案、貼上逐字稿三者中擇一提供")
+
+    if db.count_queued() >= config.MAX_QUEUED:
+        raise AppError("QUEUE_FULL", 429, f"排隊中的會議已達 {config.MAX_QUEUED} 場上限，請稍後再試")
+
+    source_name = (file.filename if has_audio else transcript_file.filename if has_tfile else "") or ""
+    if title is None:
+        title = Path(source_name).stem or f"逐字稿 {date.today().isoformat()}"
+    title = _check_title(title)
+    meeting_date = _check_date(meeting_date)
+    names = _check_participants(participants)
+    meeting_id = str(uuid.uuid4())
+
+    if has_audio:
+        await _create_from_audio(background_tasks, meeting_id, file, title, meeting_date, names,
+                                 keep_audio, summarize)
+    else:
+        await _create_from_transcript(background_tasks, meeting_id, transcript_file, transcript_text,
+                                      title, meeting_date, names, summarize)
+    return {"id": meeting_id, "status": "queued"}
+
+
+async def _create_from_audio(background_tasks, meeting_id, file, title, meeting_date, names,
+                             keep_audio, summarize) -> None:
+    ext = Path(file.filename).suffix.lower()
+    if ext not in config.ALLOWED_EXTENSIONS:
+        raise AppError("UNSUPPORTED_FORMAT", 415,
+                       f"不支援的檔案格式「{ext or '無副檔名'}」，請上傳 mp3、m4a 或 wav")
+    config.audio_dir().mkdir(parents=True, exist_ok=True)
+    dest = config.audio_dir() / f"{meeting_id}{ext}"
+    limit = config.MAX_UPLOAD_MB * 1024 * 1024
+    size = 0
+    try:
+        with dest.open("wb") as out:
+            while chunk := await file.read(CHUNK):
+                size += len(chunk)
+                if size > limit:
+                    raise AppError("FILE_TOO_LARGE", 413, f"檔案超過 {config.MAX_UPLOAD_MB} MB 上限")
+                out.write(chunk)
+        if size == 0:
+            raise AppError("UNSUPPORTED_FORMAT", 415, "檔案是空的")
+        try:
+            duration = await run_in_threadpool(audio.probe_duration, dest)
+        except audio.NotAudioError:
+            raise AppError("UNSUPPORTED_FORMAT", 415, "無法辨識為可用的音檔，檔案可能已損毀") from None
+        if duration > config.MAX_DURATION_MIN * 60:
+            raise AppError("DURATION_TOO_LONG", 422,
+                           f"音檔長度 {duration / 60:.1f} 分鐘，超過 {config.MAX_DURATION_MIN} 分鐘上限")
+    except BaseException:
+        dest.unlink(missing_ok=True)
+        raise
+    db.create_meeting(id=meeting_id, title=title, meeting_date=meeting_date, participants=names,
+                      audio_path=str(dest), duration_sec=duration, input_type="audio",
+                      keep_audio=keep_audio, want_summary=summarize)
+    background_tasks.add_task(pipeline.run_meeting, meeting_id)
+
+
+async def _create_from_transcript(background_tasks, meeting_id, transcript_file, transcript_text,
+                                  title, meeting_date, names, summarize) -> None:
+    limit = config.MAX_TRANSCRIPT_KB * 1024
+    filename = None
+    if _present(transcript_file):
+        filename = transcript_file.filename
+        ext = Path(filename).suffix.lower()
+        if ext not in config.TRANSCRIPT_EXTENSIONS:
+            raise AppError("UNSUPPORTED_FORMAT", 415, f"逐字稿檔案格式「{ext or '無副檔名'}」不支援，請使用 .txt、.srt 或 .vtt")
+        raw = await transcript_file.read(limit + 1)
+    else:
+        raw = (transcript_text or "").encode("utf-8")
+    if len(raw) > limit:
+        raise AppError("FILE_TOO_LARGE", 413, f"逐字稿超過 {config.MAX_TRANSCRIPT_KB // 1024} MB 上限")
+    try:
+        text = transcript_import.decode_bytes(raw)
+        parsed = transcript_import.parse_transcript(text, filename)
+    except transcript_import.TranscriptDecodeError as e:
+        raise AppError("VALIDATION_ERROR", 422, str(e)) from None
+    except transcript_import.TranscriptEmpty as e:
+        raise AppError("TRANSCRIPT_EMPTY", 422, str(e)) from None
+    db.create_meeting(id=meeting_id, title=title, meeting_date=meeting_date, participants=names,
+                      audio_path="", duration_sec=parsed.duration_sec, input_type="transcript",
+                      want_summary=summarize, has_timestamps=parsed.has_timestamps,
+                      segments=parsed.segments)
+    background_tasks.add_task(pipeline.run_meeting, meeting_id)
+
+
+# ---------- 讀取 ----------
+
+@router.get("/meetings", response_model=MeetingList)
+def list_meetings(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    status: str | None = Query(None),
+):
+    if status is not None and status not in STATUSES:
+        raise AppError("VALIDATION_ERROR", 422, f"欄位 status 不合法：可用值為 {', '.join(STATUSES)}")
+    items, total = db.list_meetings(limit=limit, offset=offset, status=status)
+    return {"items": items, "total": total}
+
+
+@router.get("/meetings/{meeting_id}", response_model=MeetingOut)
+def get_meeting(meeting_id: str):
+    meeting = _require(meeting_id)
+    path = meeting.pop("audio_path", "")
+    meeting["audio_available"] = bool(path) and Path(path).exists()
+    if meeting["status"] == "done":
+        meeting.update(db.get_result(meeting_id))
+    else:
+        # 逐字稿先於摘要輸出：轉寫進行中、摘要中、失敗、僅轉寫完成時都帶出已有的逐字稿
+        meeting["transcript"] = db.get_segments(meeting_id)
+    return meeting

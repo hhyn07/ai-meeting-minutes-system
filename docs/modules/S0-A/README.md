@@ -1,0 +1,29 @@
+# S0-A 後端接縫與共用欄位
+
+| 負責 | 等級 | 估算 | 規格 |
+|---|---|---|---|
+| A（hhyn07） | 必做 | 3 人天 | 規格書 v1.1 §3.2、§3.4（K1–K10）、§5.1 |
+
+**目標：** 讓之後的後端模組只靠「新增檔案」就能加功能，兩人不在同一個大檔上衝突。
+
+## PR 拆分與進度
+
+| PR | 內容 | 狀態 | 文件 |
+|---|---|---|---|
+| 1 | 拆路由：`routes/meetings.py` → 6 個模組；`main.py` 自動掛載 | ✅ 完成，已開 [PR #1](https://github.com/hhyn07/ai-meeting-minutes-system/pull/1)，待 B 審核（動到 `main.py`） | [PR1-routes-split.md](PR1-routes-split.md) |
+| 2 | 拆資料層 `db.py` → `db/`；`deps.py`（`require_meeting`、`scope`）＋ K3 契約測試 | 🔲 | — |
+| 3 | 命名遷移 `schema_migrations` ＋ K1 共用欄位遷移 | 🔲 | — |
+| 4 | 擴充點 `hooks.py`、`plugins/`、`prompt.py`、`postprocess.py`、`exporters/`、`export_model.py`、`similarity.py` | 🔲 | — |
+| 5 | `key_points` 物件形狀（K6）、`generated_at`、`FAKE_LLM` | 🔲（要與 B 協調合併時機） | — |
+
+## 驗收條件（§5.1）進度
+
+- [x] OpenAPI 路徑與方法集合與改動前相同（快照測試，PR 1）
+- [ ] 既有 62 個測試全數通過——PR 1 已在 Docker 驗證：除既有 bug BL-001（`main` 上同樣失敗）外全部通過；BL-001 修好後才能勾選
+- [ ] 零修改擴充測試（PR 4）
+- [ ] v0.3 資料庫升級、不重跑、失敗回滾（PR 3）
+- [ ] 舊字串 `key_points` 轉成物件（PR 5）
+- [ ] `FAKE_LLM=true` 無金鑰走完到 `done`（PR 5）
+- [ ] K3 契約測試：`routes/`、`plugins/` 不直接呼叫 `db.get_meeting(`（PR 2）
+
+待解決問題見 [issues.md](issues.md)。
