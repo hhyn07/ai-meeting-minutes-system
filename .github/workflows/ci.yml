@@ -1,0 +1,48 @@
+# CI（規格書 v1.1 §5.2 S0-B 第 4 點、§8.3「main 隨時可 docker compose up」）
+# 每次 push 與 PR 都跑：後端 pytest（含 ffmpeg）、前端型別檢查、Vitest、建置、零修改擴充驗收。
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"          # 與 backend/Dockerfile 相同
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: 安裝 ffmpeg（測試會產生與轉碼音檔）
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - run: pip install -r requirements-dev.txt
+      - name: pytest（全部 mock，不會呼叫 Gemini）
+        run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"              # 與 frontend/Dockerfile 相同
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: 型別檢查（tsc --noEmit，strict）
+        run: npm run typecheck
+      - name: Vitest
+        run: npm test
+      - name: 建置
+        run: npm run build
+      - name: 零修改擴充驗收（只新增 modules/example/ 就生效、既有檔案不變）
+        run: npm run test:zero-mod

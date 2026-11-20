@@ -41,6 +41,7 @@ docs/
       PR1-slots.md         PR 1：API 拆分、槽位、模組自動載入、Vitest
       PR2-result-page.md   PR 2：拆結果頁、ResultContext、列表與新增頁的槽位
       PR3-mock.md          PR 3：Mock 層（npm run dev:mock）
+      PR4-ci.md            PR 4：CI、零修改擴充驗收、Dockerfile 用 lock 檔
       issues.md            待解決問題與改善紀錄
 ```
 
