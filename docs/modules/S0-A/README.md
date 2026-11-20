@@ -14,7 +14,7 @@
 | 2 | 拆資料層 `db.py` → `db/`；`deps.py`（`require_meeting`、`scope`）＋ K3 契約測試 | ✅ 已合併進 `main`（[PR #2](https://github.com/hhyn07/ai-meeting-minutes-system/pull/2) 先被合進它的 base 分支 `a/s0-routes-split`，再以本機 merge 補進 `main`，見 [issues.md](issues.md) 2026-11-20 處理紀錄） | [PR2-db-deps.md](PR2-db-deps.md) |
 | 3 | 命名遷移 `schema_migrations` ＋ K1 共用欄位遷移 | ✅ 已合併進 `main`（本機 merge，沒有 GitHub PR） | [PR3-migrations.md](PR3-migrations.md) |
 | 4 | 擴充點 `hooks.py`、`plugins/`、`prompt.py`、`postprocess.py`、`exporters/`、`export_model.py`、`similarity.py` | ✅ 已合併進 `main`（本機 merge，沒有 GitHub PR） | [PR4-hooks.md](PR4-hooks.md) |
-| 5a | `FAKE_LLM` 開發開關、`summaries.generated_at`、建立與 PATCH 時的 `template` 欄位（S0A-009） | ✅ 完成（分支 `a/s0-pr5a`，從合併後的 `main` 開出；尚未合併） | [PR5a-fake-llm.md](PR5a-fake-llm.md) |
+| 5a | `FAKE_LLM` 開發開關、`summaries.generated_at`、建立與 PATCH 時的 `template` 欄位（S0A-009） | ✅ 已合併進 `main`（分支 `a/s0-pr5a`，本機 `--no-ff` merge 後推上去，沒有 GitHub PR） | [PR5a-fake-llm.md](PR5a-fake-llm.md) |
 | 5b | `key_points` 物件形狀（K6）與舊資料轉接 | 🔲 會讓現有前端壞掉，與 S0-B 的結果頁拆分一起合併（見 [S0A-006](issues.md)） | — |
 
 ## 驗收條件（§5.1）進度
