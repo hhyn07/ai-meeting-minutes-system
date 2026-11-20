@@ -45,11 +45,12 @@ def get_meeting(meeting_id: str) -> dict[str, Any] | None:
 
 
 def list_meetings(*, limit: int, offset: int, status: str | None,
-                  owner_id: int | None = None) -> tuple[list[dict[str, Any]], int]:
+                  owner_id: int | None = None,
+                  extra: list[tuple[str, list]] = ()) -> tuple[list[dict[str, Any]], int]:
     """owner_id 為 None＝不限範圍（契約 K3：路由一律傳入 deps.scope().owner_id）。
 
-    注意：meetings.owner_id 欄位由 S0-A PR 3 的共用欄位遷移建立；在那之前 deps.scope()
-    永遠回傳不限範圍，owner_id 一定是 None，不會用到這個欄位。"""
+    extra：hooks.register_meeting_filter 產生的 (SQL 片段, 參數)。片段來自模組程式碼、以 m 指稱
+    meetings 表；使用者輸入只會出現在參數中。"""
     conds, params = [], []
     if status:
         conds.append("m.status = ?")
@@ -57,6 +58,9 @@ def list_meetings(*, limit: int, offset: int, status: str | None,
     if owner_id is not None:
         conds.append("m.owner_id = ?")
         params.append(owner_id)
+    for fragment, fragment_params in extra:
+        conds.append(f"({fragment})")
+        params.extend(fragment_params)
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
     with connect() as c:
         total = c.execute(f"SELECT COUNT(*) FROM meetings m {where}", params).fetchone()[0]

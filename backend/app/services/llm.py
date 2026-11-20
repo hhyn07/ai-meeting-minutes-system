@@ -65,11 +65,17 @@ def _strip_fence(text: str) -> str:
     return m.group(1) if m else text
 
 
-def summarize(transcript_text: str, participants: list[str] | None = None) -> LLMOutput:
-    """逐字稿 → 結構化結果。驗證不合格時附上錯誤訊息自動重試 1 次。"""
+def summarize(transcript_text: str, participants: list[str] | None = None,
+              rules: list[str] | None = None) -> LLMOutput:
+    """逐字稿 → 結構化結果。驗證不合格時附上錯誤訊息自動重試 1 次。
+
+    rules：各模組以 hooks.add_prompt_rule 登記的補充規則（K2）；沒有規則時提示詞與 v0.3 完全相同。
+    """
+    from .prompt import rules_block
+
     gemini.require_key()
     header = f"參與者名單：{'、'.join(participants)}\n\n" if participants else ""
-    prompt = f"{header}以下是會議逐字稿：\n\n{transcript_text}"
+    prompt = f"{header}{rules_block(rules or [])}以下是會議逐字稿：\n\n{transcript_text}"
     last_err = ""
     for attempt in range(2):
         retry_note = f"\n\n上一次輸出未通過格式驗證：{last_err}\n請修正後重新輸出完整 JSON。" if last_err else ""

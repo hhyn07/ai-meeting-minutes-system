@@ -11,7 +11,7 @@ import shutil
 from pathlib import Path
 
 from .. import config, db
-from . import audio, gemini, llm, stt
+from . import audio, gemini, postprocess, stt
 
 log = logging.getLogger(__name__)
 
@@ -79,9 +79,8 @@ def _summarize(meeting: dict) -> None:
     try:
         db.set_status(mid, "summarizing", clear_error=True)
         segments = db.get_segments(mid)
-        out = llm.summarize(llm.build_transcript_text(segments, meeting["has_timestamps"]),
-                            meeting["participants"])
-        actions, decisions = llm.resolve_sources(out, segments, meeting["has_timestamps"])
+        # 摘要策略 → 後處理鏈 → 伺服器端來源回填（K2；沒有任何外掛時行為與 v0.3 相同）
+        out, actions, decisions = postprocess.summarize(meeting, segments)
         db.save_summary(mid, out.overview, out.key_points, actions, decisions)
     except Exception as e:  # noqa: BLE001
         log.exception("摘要失敗 %s", mid)
