@@ -273,7 +273,7 @@ function SummaryTab({ m, busy, llmConfigured, onSummarize, onToggle, onJump }: {
           <>
             <p className="leading-relaxed">{m.summary.overview}</p>
             <h3 className="mb-1 mt-4 font-medium">重點</h3>
-            <ul className="list-disc space-y-1 pl-5">{m.summary.key_points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+            <ul className="list-disc space-y-1 pl-5">{m.summary.key_points.map((p, i) => <li key={i}>{typeof p === "string" ? p : p.text}</li>)}</ul>
           </>
         ) : <p className="text-slate-500">未擷取到</p>}
       </Section>

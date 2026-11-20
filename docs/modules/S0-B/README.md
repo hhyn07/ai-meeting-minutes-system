@@ -1,0 +1,29 @@
+# S0-B 前端接縫與 Mock
+
+| 負責 | 等級 | 估算 | 規格 |
+|---|---|---|---|
+| hhyn07（2026-11-20 起負責 S0 全部） | 必做 | 3 人天 | 規格書 v1.1 §3.3、§3.4（K8）、§5.2 |
+
+**目標：** 讓之後的前端模組只靠「新增 `src/modules/<模組>/`」就能加畫面，不用改共用檔；沒有後端也能開發（Mock）。
+
+## PR 拆分與進度
+
+每個 PR 都以 `main` 為 base（不再疊加，見 [S0A-013](../S0-A/issues.md)）。
+
+| PR | 內容 | 狀態 | 文件 |
+|---|---|---|---|
+| 1 | `api/`（`http.ts`、`types.ts`、`meetings.ts`）、`slots.ts`＋`<Slot>`、`modules/*` 自動載入、導覽列與路由改走槽位、Vitest | ✅ 已合併進 `main`（分支 `a/s0b-slots`，本機 `--no-ff` merge） | [PR1-slots.md](PR1-slots.md) |
+| 2 | 拆結果頁：`ResultPage`、`ResultContext`、`SummaryTab`（四個區塊經 `result.summary.sections` 登記）、`TranscriptTab`（句列經 `result.transcript.row`）、其餘 result.* 槽位、`?seg=`／`?tab=` 深層連結；列表與新增頁的槽位 | 🔲 | — |
+| 3 | Mock 層（`VITE_MOCK=1` 攔截 `/api/*`，各模組 `mock.ts`；done／轉寫中／failed 三種 fixtures） | 🔲 | — |
+| 4 | CI（後端 pytest、前端型別檢查、build、Vitest）＋零修改擴充驗收（`modules/_example`） | 🔲 | — |
+
+S0-A PR 5b（`key_points` 物件形狀，K6）排在 PR 2 之後：PR 1 起前端已能同時顯示字串與物件形狀的重點（[S0A-006](../S0-A/issues.md)）。
+
+## 驗收條件（§5.2）進度
+
+- [ ] 零修改擴充測試：只新增 `modules/_example/`，列表頁、結果頁顯示其元件、可進入其路由（PR 4；PR 1 已有槽位層級的單元測試 `App.test.tsx`）
+- [ ] `VITE_MOCK=1`、不啟動後端時可瀏覽列表、三種狀態的結果頁、新增頁（PR 3）
+- [ ] 拆分後的結果頁以 v0.3 流程逐項比對無差異（PR 2）
+- [ ] CI 全綠（PR 4）
+
+待解決問題見 [issues.md](issues.md)。
