@@ -12,7 +12,7 @@
 
 | PR | 內容 | 狀態 | 文件 |
 |---|---|---|---|
-| 1 | `api/`（`http.ts`、`types.ts`、`meetings.ts`）、`slots.ts`＋`<Slot>`、`modules/*` 自動載入、導覽列與路由改走槽位、Vitest | ✅ 完成（分支 `a/s0b-slots`，尚未合併） | [PR1-slots.md](PR1-slots.md) |
+| 1 | `api/`（`http.ts`、`types.ts`、`meetings.ts`）、`slots.ts`＋`<Slot>`、`modules/*` 自動載入、導覽列與路由改走槽位、Vitest | ✅ 已合併進 `main`（分支 `a/s0b-slots`，本機 `--no-ff` merge） | [PR1-slots.md](PR1-slots.md) |
 | 2 | 拆結果頁：`ResultPage`、`ResultContext`、`SummaryTab`（四個區塊經 `result.summary.sections` 登記）、`TranscriptTab`（句列經 `result.transcript.row`）、其餘 result.* 槽位、`?seg=`／`?tab=` 深層連結；列表與新增頁的槽位 | 🔲 | — |
 | 3 | Mock 層（`VITE_MOCK=1` 攔截 `/api/*`，各模組 `mock.ts`；done／轉寫中／failed 三種 fixtures） | 🔲 | — |
 | 4 | CI（後端 pytest、前端型別檢查、build、Vitest）＋零修改擴充驗收（`modules/_example`） | 🔲 | — |
