@@ -39,6 +39,8 @@ export interface Meeting {
   input_type: "audio" | "transcript";
   /** 會議類型模板 id（K1；S0-A PR 5a 起由後端回傳） */
   template?: string;
+  /** 示範會議（K1，M06 寫入） */
+  is_demo?: boolean;
   want_summary: boolean;
   keep_audio: boolean;
   audio_available: boolean;
@@ -56,7 +58,7 @@ export interface Meeting {
 export interface MeetingListItem {
   id: string; title: string; meeting_date: string; participants: string[];
   duration_sec: number | null; status: Status; failed_stage: Stage | null;
-  input_type: "audio" | "transcript"; transcript_complete: boolean;
+  input_type: "audio" | "transcript"; transcript_complete: boolean; is_demo?: boolean;
   action_total: number; action_done: number; created_at: string;
 }
 

@@ -17,21 +17,21 @@ def violations(source: str, filename: str = "<src>") -> list[str]:
     """回傳違反 K3 的位置描述（空串列＝沒有違規）。"""
     found = []
     for node in ast.walk(ast.parse(source, filename)):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
-                and isinstance(node.func.value, ast.Name) and node.func.value.id == "db":
+        # x.get_meeting(…) 不論 x 是 db、db 的別名或 db 的子模組（meetings.get_meeting）一律算違規
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if node.func.attr == "get_meeting":
                 found.append(f"{filename}:{node.lineno} 直接呼叫 db.get_meeting(，請改用 deps.require_meeting()")
             if node.func.attr == "list_meetings" and "owner_id" not in {k.arg for k in node.keywords}:
                 found.append(f"{filename}:{node.lineno} db.list_meetings( 沒有傳 owner_id（deps.scope()）")
         # from ..db import get_meeting／from app.db.meetings import get_meeting 等
         if isinstance(node, ast.ImportFrom) and node.module and "db" in node.module.split("."):
-            if any(a.name == "get_meeting" for a in node.names):
+            if any(a.name in ("get_meeting", "meetings") for a in node.names):
                 found.append(f"{filename}:{node.lineno} 從 db 匯入 get_meeting，請改用 deps.require_meeting()")
     return found
 
 
 def test_contract_access():
-    files = [p for d in SCANNED_DIRS if (APP / d).is_dir() for p in sorted((APP / d).glob("*.py"))]
+    files = [p for d in SCANNED_DIRS if (APP / d).is_dir() for p in sorted((APP / d).rglob("*.py"))]
     assert files, "找不到要掃描的路由檔"
     problems = [v for p in files for v in violations(p.read_text(encoding="utf-8"), str(p.relative_to(APP)))]
     assert not problems, "\n".join(problems)
@@ -45,5 +45,10 @@ def test_detector_catches_violations():
     assert violations("db.list_meetings(limit=1, offset=0, status=None)\n")
     assert not violations("db.list_meetings(limit=1, offset=0, status=None, owner_id=s.owner_id)\n")
     assert not violations("from ..deps import require_meeting\nm = require_meeting(x)\n")
+    # 別名與子模組的寫法也要抓到
+    assert violations("from .. import db as d\nm = d.get_meeting(x)\n")
+    assert violations("from ..db import meetings\n")
+    assert violations("from ..db import meetings as dbm\nm = dbm.get_meeting(x)\n")
+    assert violations("d.list_meetings(limit=1, offset=0, status=None)\n")
     # 路由函式本身叫 get_meeting 不算違規（meetings_core.get_meeting 就是端點名稱）
     assert not violations("def get_meeting(meeting_id):\n    return require_meeting(meeting_id)\n")

@@ -184,6 +184,7 @@ class MeetingOut(BaseModel):
     updated_at: str
     input_type: str = "audio"
     template: str = "general"           # 會議類型模板 id（K1；S0-A PR 5a 起可設定）
+    is_demo: bool = False               # 示範會議（K1，由 M06 寫入）
     want_summary: bool = True
     keep_audio: bool = True
     audio_available: bool = False
@@ -206,6 +207,7 @@ class MeetingListItem(BaseModel):
     status: str
     failed_stage: Optional[str] = None
     input_type: str = "audio"
+    is_demo: bool = False               # 示範會議（K1：列表要顯示徽章）
     transcript_complete: bool = False
     action_total: int = 0
     action_done: int = 0

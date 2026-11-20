@@ -30,8 +30,11 @@ describe("loadModules", () => {
     expect(getSlotItems("nav.links").map((x) => x.id)).toContain("alpha");
   });
 
-  it("目前 src/modules/ 沒有任何模組（底線開頭的範例不載入）", async () => {
-    expect(await loadModules()).toEqual([]);
+  it("底線開頭的資料夾（_example）不會被載入", async () => {
+    // 不寫死「目前有哪些模組」：其他模組加進來時不需要修改這個測試（規格書 §3.1）
+    const loaded = await loadModules();
+    expect(loaded.some((n) => n.startsWith("_"))).toBe(false);
+    expect(loaded).toEqual([...loaded].sort());
   });
 });
 

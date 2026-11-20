@@ -106,3 +106,22 @@ def test_list_meetings_scope_none_returns_all(env):
     _meeting("b")
     items, total = db.list_meetings(limit=10, offset=0, status=None, owner_id=None)
     assert total == 2 and {m["id"] for m in items} == {"a", "b"}
+
+
+def test_list_endpoint_uses_patched_scope(env, monkeypatch):
+    """S0A-008：列表端點以 deps.scope() 呼叫，所以替換 deps.scope（M17 的做法、或測試的 monkeypatch）會立即生效。"""
+    import sqlite3
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    _meeting("mine")
+    _meeting("other")
+    conn = sqlite3.connect(config.db_path())
+    with conn:
+        conn.execute("UPDATE meetings SET owner_id=1 WHERE id='mine'")
+        conn.execute("UPDATE meetings SET owner_id=2 WHERE id='other'")
+    conn.close()
+    monkeypatch.setattr(deps, "scope", lambda: deps.Scope(owner_id=1))
+    ids = [m["id"] for m in TestClient(app).get("/api/meetings").json()["items"]]
+    assert ids == ["mine"]

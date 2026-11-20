@@ -27,6 +27,14 @@ def _short(e: Exception) -> str:
     return f"{type(e).__name__}: {e}"[:500]
 
 
+def _where(e: BaseException) -> str:
+    """例外最後發生的檔名與行號（不含例外訊息，避免日誌夾帶逐字稿內容，H-7）。"""
+    tb = e.__traceback__
+    while tb is not None and tb.tb_next is not None:
+        tb = tb.tb_next
+    return f"{Path(tb.tb_frame.f_code.co_filename).name}:{tb.tb_lineno}" if tb else "?"
+
+
 def _stt_hint(meeting: dict) -> str:
     parts = [f"會議主題：{meeting['title']}"]
     if meeting["participants"]:
@@ -82,10 +90,13 @@ def _summarize(meeting: dict) -> None:
         # 摘要策略 → 後處理鏈 → 伺服器端來源回填（K2；沒有任何外掛時行為與 v0.3 相同）
         out, actions, decisions = postprocess.summarize(meeting, segments)
         db.save_summary(mid, out.overview, out.key_points, actions, decisions)
+    except gemini.GeminiError as e:
+        log.warning("摘要失敗 %s：%s", mid, type(e).__name__)
+        raise StageError("summarizing", str(e)[:500]) from e   # GeminiError 的訊息已整理過，不含內容
     except Exception as e:  # noqa: BLE001
-        log.exception("摘要失敗 %s", mid)
-        msg = str(e) if isinstance(e, gemini.GeminiError) else _short(e)
-        raise StageError("summarizing", msg[:500]) from e
+        # 摘要策略與後處理可能來自模組，例外訊息可能夾帶逐字稿內容（H-7）：只記錄型別與發生位置
+        log.error("摘要失敗 %s：%s（%s）", mid, type(e).__name__, _where(e))
+        raise StageError("summarizing", f"摘要階段發生未預期的錯誤（{type(e).__name__}）") from e
 
 
 def delete_audio_file(meeting_id: str, audio_path: str) -> None:

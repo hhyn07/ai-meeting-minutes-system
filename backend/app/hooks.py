@@ -110,17 +110,27 @@ def add_meeting_view(fn: Callable[[dict], None]) -> Callable:
 
 
 def run_meeting_views(meeting: dict[str, Any]) -> set[str]:
-    """依序呼叫，回傳擴充函式新增的欄位名稱。擴充函式出錯時，它加到一半的欄位會被移除。"""
+    """依序呼叫，回傳擴充函式新增的欄位名稱。
+
+    擴充函式出錯時，它加到一半的欄位會被移除。規格書要求 meeting_view「唯讀」（只能加欄位）：
+    若函式重新指定或刪除了既有欄位，就把既有欄位還原、它新增的欄位移除，並視為出錯略過（S0A-010）。
+    只做淺層比對（不複製整份逐字稿），所以「就地修改」既有的串列或字典（例如 append 到 transcript）偵測不到。
+    """
     added: set[str] = set()
     for fn in list(_state["meeting_views"]):
-        before = set(meeting)
+        before = dict(meeting)          # 淺層複本：只複製參照，不複製逐字稿內容
         ok, _ = _safe("meeting_view", fn, meeting)
-        new = set(meeting) - before
+        new = set(meeting) - set(before)
+        changed = [k for k, v in before.items() if k not in meeting or meeting[k] is not v]
+        if ok and changed:
+            log.warning("擴充點 meeting_view 的 %s 修改了既有欄位 %s，已還原並略過", _name(fn), sorted(changed)[:5])
+            ok = False
         if ok:
             added |= new
         else:
             for k in new:
                 meeting.pop(k, None)
+            meeting.update(before)
     return added
 
 
@@ -147,10 +157,18 @@ def add_postprocessor(fn: Callable, order: int) -> Callable:
 
 
 def run_postprocessors(out: Any, ctx: Ctx) -> Any:
-    """依序號由小到大套用；某一步出錯或回傳 None 時沿用上一步的結果。"""
+    """依序號由小到大套用；某一步出錯、回傳 None 或型別不對時沿用上一步的結果。
+
+    每一步拿到的是深層複本：就地修改到一半才出錯，也不會把改壞的內容帶到下一步。
+    """
     for order in sorted(_state["postprocessors"]):
         fn = _state["postprocessors"][order]
-        ok, result = _safe(f"postprocessor[{order}]", fn, out, ctx)
+        arg = out.model_copy(deep=True) if hasattr(out, "model_copy") else out
+        ok, result = _safe(f"postprocessor[{order}]", fn, arg, ctx)
+        if ok and result is not None and not isinstance(result, type(out)):
+            log.warning("擴充點 postprocessor[%d] 的 %s 回傳了 %s（應為 %s），已略過",
+                        order, _name(fn), type(result).__name__, type(out).__name__)
+            continue
         if ok and result is not None:
             out = result
     return out

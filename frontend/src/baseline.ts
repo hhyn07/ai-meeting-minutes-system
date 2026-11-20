@@ -7,7 +7,7 @@
 import MeetingList from "./pages/MeetingList";
 import NewMeeting from "./pages/NewMeeting";
 import { registerResultBaseline } from "./result/baseline";
-import ResultPage from "./result/ResultPage";
+import { ResultRoute } from "./result/ResultPage";
 import { registerSlot, type NavLinkItem, type RouteItem } from "./slots";
 
 export const BASELINE_NAV: NavLinkItem[] = [
@@ -18,7 +18,7 @@ export const BASELINE_NAV: NavLinkItem[] = [
 export const BASELINE_ROUTES: RouteItem[] = [
   { id: "meetings", order: 100, path: "/", component: MeetingList },
   { id: "new", order: 200, path: "/new", component: NewMeeting },
-  { id: "meeting", order: 300, path: "/meetings/:id", component: ResultPage },
+  { id: "meeting", order: 300, path: "/meetings/:id", component: ResultRoute },
 ];
 
 export function registerBaseline(): void {

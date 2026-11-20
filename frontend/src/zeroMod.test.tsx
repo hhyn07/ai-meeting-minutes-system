@@ -36,8 +36,10 @@ describe.skipIf(!enabled)("零修改擴充：只新增 modules/example/", () => 
 
   it("導覽列多一個連結（插在兩個基線連結之間）", () => {
     at("/");
-    expect([...screen.getByRole("navigation").querySelectorAll("a")].map((a) => a.textContent))
-      .toEqual(["會議列表", "範例", "新增會議"]);
+    const labels = [...screen.getByRole("navigation").querySelectorAll("a")].map((a) => a.textContent ?? "");
+    // 只檢查相對位置：其他模組也加連結時不需要修改這個測試
+    expect(labels.indexOf("會議列表")).toBeLessThan(labels.indexOf("範例"));
+    expect(labels.indexOf("範例")).toBeLessThan(labels.indexOf("新增會議"));
   });
 
   it("列表頁：完成的會議顯示範例徽章", async () => {

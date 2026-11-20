@@ -40,6 +40,23 @@ def connect() -> Iterator[sqlite3.Connection]:
 Migration = tuple[str, Callable[[sqlite3.Connection], None]]
 
 
+class _MigrationConn:
+    """傳給遷移 up() 的連線：只允許逐條 execute／executemany。
+
+    executescript()、commit()、rollback() 會結束執行器開的交易，「每個遷移一個獨立交易、失敗整步回滾」
+    就失效了（例：executescript 之後失敗，資料表已建立卻沒有記錄，下次啟動永遠撞到 already exists）。
+    """
+    _FORBIDDEN = {"executescript", "commit", "rollback", "close"}
+
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def __getattr__(self, name: str):
+        if name in self._FORBIDDEN:
+            raise RuntimeError(f"遷移不可呼叫 conn.{name}()：請逐條使用 conn.execute()，交易由執行器管理")
+        return getattr(self._conn, name)
+
+
 def discover_named_migrations() -> list[Migration]:
     """app/migrations/ 下所有命名遷移（略過 legacy_ 與底線開頭），依檔名排序。"""
     from .. import migrations as pkg
@@ -69,11 +86,14 @@ def apply_named_migrations(conn: sqlite3.Connection,
             continue
         conn.execute("BEGIN IMMEDIATE")
         try:
-            up(conn)
+            up(_MigrationConn(conn))
+            if not conn.in_transaction:   # 保險：up() 以其他方式結束了交易
+                raise RuntimeError(f"遷移 {name} 結束了執行器的交易（不可 COMMIT），無法保證整步回滾")
             conn.execute("INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)", (name, now_iso()))
             conn.execute("COMMIT")
         except BaseException:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:       # 交易已不在時再 ROLLBACK 會丟例外、蓋掉原本的錯誤
+                conn.execute("ROLLBACK")
             log.error("資料庫遷移 %s 失敗，已回滾，服務不啟動", name)
             raise
         log.info("已套用資料庫遷移 %s", name)

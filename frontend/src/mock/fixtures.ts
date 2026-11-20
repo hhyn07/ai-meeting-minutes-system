@@ -10,6 +10,7 @@ const base = {
   failed_stage: null,
   input_type: "audio" as const,
   template: "general",
+  is_demo: false,
   want_summary: true,
   keep_audio: true,
   audio_available: false,
@@ -99,7 +100,7 @@ export function toListItem(m: Meeting): MeetingListItem {
   return {
     id: m.id, title: m.title, meeting_date: m.meeting_date, participants: m.participants,
     duration_sec: m.duration_sec, status: m.status, failed_stage: m.failed_stage, input_type: m.input_type,
-    transcript_complete: m.transcript_complete, action_total: actions.length,
+    transcript_complete: m.transcript_complete, is_demo: Boolean(m.is_demo), action_total: actions.length,
     action_done: actions.filter((a) => a.is_done).length, created_at: base.created_at,
   };
 }

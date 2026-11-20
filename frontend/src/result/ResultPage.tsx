@@ -8,7 +8,7 @@
  *   result.banner → 分頁 → 摘要分頁（result.summary.sections）／逐字稿分頁（result.transcript.*）
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, getHealth, getMeeting, type Meeting, type SourceRef } from "../api";
 import Slot from "../components/Slot";
 import StatusBadge, { isProcessing } from "../components/StatusBadge";
@@ -19,6 +19,16 @@ import SummaryTab from "./SummaryTab";
 import TranscriptTab from "./TranscriptTab";
 
 export const POLL_MS = 2000;
+
+/**
+ * 路由用的結果頁：網址的會議 id 或查詢參數（?seg=、?tab=）改變時重新掛載，
+ * 避免沿用上一場會議的標亮、分頁、編輯表單（例：從 M10 看板連續點兩個不同的來源句）。
+ */
+export function ResultRoute() {
+  const { id = "" } = useParams();
+  const { search } = useLocation();
+  return <ResultPage key={`${id}${search}`} />;
+}
 
 interface Props {
   /** 唯讀模式（M18 分享頁）：不顯示任何修改操作 */

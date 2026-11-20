@@ -207,3 +207,27 @@ describe("模組擴充（只登記、不改結果頁）", () => {
     expect(screen.queryByText("今天確認期末專題的進度。")).toBeNull();
   });
 });
+
+describe("在結果頁之間切換（審查修正）", () => {
+  it("切到另一場會議：重新讀取，不沿用上一場的編輯表單與標亮", async () => {
+    const { ResultRoute } = await import("./ResultPage");
+    const { useNavigate } = await import("react-router-dom");
+    const Go = () => {
+      const nav = useNavigate();
+      return <button type="button" onClick={() => nav("/meetings/demo-failed?tab=transcript")}>去另一場</button>;
+    };
+    render(
+      <MemoryRouter initialEntries={["/meetings/demo-done?seg=2"]}>
+        <Go />
+        <Routes><Route path="/meetings/:id" element={<ResultRoute />} /></Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("測試資料我下週五前補齊。");
+    fireEvent.click(screen.getByRole("button", { name: "編輯資料" }));
+    expect(screen.getByRole("button", { name: "儲存" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "去另一場" }));
+    expect(await screen.findByRole("heading", { name: "摘要失敗的會議" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "儲存" })).toBeNull();     // 編輯表單沒有沿用
+    expect(document.querySelector(".bg-yellow-100")).toBeNull();          // 上一場的 ?seg=2 標亮沒有沿用
+  });
+});

@@ -16,6 +16,7 @@
 | 4 | 擴充點 `hooks.py`、`plugins/`、`prompt.py`、`postprocess.py`、`exporters/`、`export_model.py`、`similarity.py` | ✅ 已合併進 `main`（本機 merge，沒有 GitHub PR） | [PR4-hooks.md](PR4-hooks.md) |
 | 5a | `FAKE_LLM` 開發開關、`summaries.generated_at`、建立與 PATCH 時的 `template` 欄位（S0A-009） | ✅ 已合併進 `main`（分支 `a/s0-pr5a`，本機 `--no-ff` merge 後推上去，沒有 GitHub PR） | [PR5a-fake-llm.md](PR5a-fake-llm.md) |
 | 5b | `key_points` 物件形狀（K6）與舊資料轉接 | ✅ 已合併進 `main`（分支 `a/s0-pr5b`；前端在 S0-B PR 1 已能接受兩種形狀） | [PR5b-key-points.md](PR5b-key-points.md) |
+| 6 | S0 收尾：獨立 code review 的 12 項發現（S0-A＋S0-B）與 S0A-003、008、010 | ✅ 已合併進 `main`（分支 `a/s0-review-fixes`） | [PR6-review-fixes.md](PR6-review-fixes.md) |
 
 ## 驗收條件（§5.1）進度
 

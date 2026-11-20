@@ -40,8 +40,10 @@ def test_each_route_module_owns_its_endpoints(module):
 
 def test_auto_mount_finds_all_route_modules_and_skips_private():
     mounted = main.include_route_modules(FastAPI())
-    assert mounted == sorted(m.__name__.rsplit(".", 1)[-1] for m in OWNERSHIP)
-    assert "_shared" not in mounted
+    # 子集合檢查：其他模組新增 routes/<模組>.py 時不需要修改這個測試（規格書 §3.1）
+    assert set(m.__name__.rsplit(".", 1)[-1] for m in OWNERSHIP) <= set(mounted)
+    assert mounted == sorted(mounted)
+    assert not any(name.startswith("_") for name in mounted)
 
 
 def test_retry_txt_download_and_delete_audio_without_ffmpeg(tmp_path, monkeypatch):
@@ -91,7 +93,7 @@ def test_retry_txt_download_and_delete_audio_without_ffmpeg(tmp_path, monkeypatc
     assert client.post(f"/api/meetings/{mid}/retry").status_code == 409
 
 
-def test_no_endpoint_registered_twice_and_app_serves_exactly_these():
+def test_no_endpoint_registered_twice_and_app_serves_these():
     # 各模組之間不得重複註冊同一個（方法, 路徑）
     pairs = [(m, r.path) for mod in OWNERSHIP for r in mod.router.routes
              if isinstance(r, APIRoute) for m in r.methods]
@@ -99,4 +101,13 @@ def test_no_endpoint_registered_twice_and_app_serves_exactly_these():
     # 應用程式對外提供的端點＝各模組的聯集（用公開的 OpenAPI 檢查；
     # FastAPI 0.165 起 app.routes 內是包裝過的 router，不直接列出 APIRoute）
     served = {(m.upper(), p) for p, ops in main.app.openapi()["paths"].items() for m in ops}
-    assert served == set().union(*OWNERSHIP.values())
+    # 子集合檢查：基線端點都在；其他模組新增的端點不影響這個測試
+    assert set().union(*OWNERSHIP.values()) <= served
+
+
+def test_no_single_level_fixed_path_under_meetings():
+    """S0A-003：GET /api/meetings/{meeting_id} 會先比對到 /api/meetings/<固定字>，
+    所以 /api/meetings/ 底下不得有單層的固定路徑（例：/api/meetings/search）；請改用 /api/<模組>/…。"""
+    import re
+    bad = [p for p in main.create_app().openapi()["paths"] if re.fullmatch(r"/api/meetings/[^/{]+", p)]
+    assert bad == [], f"這些路徑會被 /api/meetings/{{meeting_id}} 搶先比對：{bad}"
