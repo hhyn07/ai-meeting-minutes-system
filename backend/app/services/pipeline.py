@@ -102,6 +102,8 @@ def _finish_audio_retention(mid: str) -> None:
 
 
 def _check_key(stage: str) -> None:
+    if config.FAKE_LLM:          # 開發開關：不呼叫 Gemini，不需要金鑰
+        return
     if not config.GEMINI_API_KEY:
         raise StageError(stage, config.KEY_MISSING_MESSAGE)
 

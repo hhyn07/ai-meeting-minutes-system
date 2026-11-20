@@ -176,6 +176,7 @@ class MeetingOut(BaseModel):
     created_at: str
     updated_at: str
     input_type: str = "audio"
+    template: str = "general"           # 會議類型模板 id（K1；S0-A PR 5a 起可設定）
     want_summary: bool = True
     keep_audio: bool = True
     audio_available: bool = False
@@ -213,6 +214,7 @@ class MeetingPatch(BaseModel):
     title: Optional[str] = None
     meeting_date: Optional[str] = None
     participants: Optional[Union[str, list[str]]] = None
+    template: Optional[str] = None       # 會議類型模板 id；必須是已登記的模板（K1）
 
 
 class ActionItemPatch(BaseModel):

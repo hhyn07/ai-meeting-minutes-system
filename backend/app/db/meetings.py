@@ -22,17 +22,20 @@ def create_meeting(
     audio_path: str, duration_sec: float | None,
     input_type: str = "audio", keep_audio: bool = True, want_summary: bool = True,
     has_timestamps: bool = True, segments: list[dict[str, Any]] | None = None,
+    template: str = "general",
 ) -> None:
-    """建立會議。逐字稿輸入時 segments 與會議同一個交易寫入，且逐字稿視為已完整。"""
+    """建立會議。逐字稿輸入時 segments 與會議同一個交易寫入，且逐字稿視為已完整。
+
+    template 須已由呼叫端對照模板登記表驗證（K1）。"""
     now = now_iso()
     with connect() as c:
         c.execute(
             "INSERT INTO meetings (id, title, meeting_date, participants, audio_path, duration_sec,"
             " status, created_at, updated_at, input_type, keep_audio, want_summary, has_timestamps,"
-            " transcript_complete) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " transcript_complete, template) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (id, title, meeting_date, json.dumps(participants, ensure_ascii=False), audio_path,
              duration_sec, "queued", now, now, input_type, int(keep_audio), int(want_summary),
-             int(has_timestamps), int(segments is not None)),
+             int(has_timestamps), int(segments is not None), template),
         )
         if segments is not None:
             _insert_segments(c, id, segments, base_idx=0)
@@ -81,9 +84,12 @@ def count_queued() -> int:
 
 def update_meeting_fields(
     meeting_id: str, *, title: str | None = None, meeting_date: str | None = None,
-    participants: list[str] | None = None,
+    participants: list[str] | None = None, template: str | None = None,
 ) -> None:
     sets, params = ["updated_at=?"], [now_iso()]
+    if template is not None:
+        sets.append("template=?")
+        params.append(template)
     if title is not None:
         sets.append("title=?")
         params.append(title)

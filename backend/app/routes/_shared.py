@@ -5,8 +5,10 @@
 import re
 from datetime import date
 
-from .. import config
+from .. import config, hooks
 from ..errors import AppError
+
+DEFAULT_TEMPLATE = "general"
 
 
 def check_title(title: str) -> str:
@@ -28,6 +30,19 @@ def check_date(value: str | None) -> str:
         date.fromisoformat(value)
     except ValueError:
         raise AppError("VALIDATION_ERROR", 422, "日期格式錯誤，請使用 YYYY-MM-DD") from None
+    return value
+
+
+def check_template(value: str | None) -> str:
+    """會議類型模板（K1 template）：必須是 hooks.register_template 登記過的 id。
+
+    呼叫端決定「沒填」的意思：建立會議時沒填用 general；PATCH 時明確送了空值就是錯誤。"""
+    value = (value or "").strip()
+    if not value:
+        raise AppError("VALIDATION_ERROR", 422, "會議類型模板不可空白")
+    if hooks.get_template(value) is None:
+        available = "、".join(t.id for t in hooks.list_templates())
+        raise AppError("VALIDATION_ERROR", 422, f"不支援的會議類型模板「{value[:30]}」，可用：{available}")
     return value
 
 
