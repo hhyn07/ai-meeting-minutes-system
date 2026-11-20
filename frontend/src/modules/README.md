@@ -35,4 +35,4 @@ registerSlot("routes", { id: "search", order: 400, path: "/search", component: S
   }
   ```
 
-- 底線開頭的資料夾（例：`_example`）不會被載入。
+- 底線開頭的資料夾不會被載入。`_example/` 是完整的範本（導覽連結、路由、列表徽章、結果頁橫幅、自己的 API 與假端點），`npm run test:zero-mod` 會用它驗證「只新增資料夾就生效」。

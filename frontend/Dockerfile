@@ -1,7 +1,8 @@
 FROM node:20-alpine AS build
 WORKDIR /app
-COPY package.json ./
-RUN npm install
+# 依 package-lock.json 安裝確切版本（S0B-002），與本機、CI 相同
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 RUN npm run build
 
