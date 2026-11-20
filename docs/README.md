@@ -17,6 +17,7 @@ docs/
       README.md            範圍、PR 拆分、進度
       PR1-routes-split.md  PR 1：重構內容、個別功能檢測、錯誤與處理、code review
       PR2-db-deps.md       PR 2：同上
+      PR3-migrations.md    PR 3：同上
       issues.md            待解決問題與改善紀錄
 ```
 
