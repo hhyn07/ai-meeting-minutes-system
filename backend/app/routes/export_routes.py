@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from .. import db
 from ..errors import AppError
 from ..services import export
-from ._shared import _require
+from ..deps import require_meeting
 
 router = APIRouter(prefix="/api")
 
@@ -18,7 +18,7 @@ def _disposition(name: str, fallback: str) -> str:
 
 @router.get("/meetings/{meeting_id}/export.md")
 def export_markdown(meeting_id: str):
-    meeting = _require(meeting_id)
+    meeting = require_meeting(meeting_id)
     if meeting["status"] != "done":
         raise AppError("INVALID_STATE", 409, "會議尚未完成，無法匯出")
     md = export.build_markdown(meeting, db.get_result(meeting_id))
@@ -27,7 +27,7 @@ def export_markdown(meeting_id: str):
 
 
 def _transcript_segments(meeting_id: str) -> tuple[dict, list[dict]]:
-    meeting = _require(meeting_id)
+    meeting = require_meeting(meeting_id)
     segments = db.get_segments(meeting_id)
     if not segments:
         raise AppError("INVALID_STATE", 409, "逐字稿尚未產生")

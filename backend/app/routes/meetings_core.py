@@ -10,7 +10,8 @@ from .. import config, db
 from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingList, MeetingOut
 from ..services import audio, pipeline, transcript_import
-from ._shared import _check_date, _check_participants, _check_title, _require
+from ..deps import require_meeting, scope
+from ._shared import check_date, check_participants, check_title
 
 router = APIRouter(prefix="/api")
 
@@ -48,9 +49,9 @@ async def create_meeting(
     source_name = (file.filename if has_audio else transcript_file.filename if has_tfile else "") or ""
     if title is None:
         title = Path(source_name).stem or f"逐字稿 {date.today().isoformat()}"
-    title = _check_title(title)
-    meeting_date = _check_date(meeting_date)
-    names = _check_participants(participants)
+    title = check_title(title)
+    meeting_date = check_date(meeting_date)
+    names = check_participants(participants)
     meeting_id = str(uuid.uuid4())
 
     if has_audio:
@@ -135,13 +136,14 @@ def list_meetings(
 ):
     if status is not None and status not in STATUSES:
         raise AppError("VALIDATION_ERROR", 422, f"欄位 status 不合法：可用值為 {', '.join(STATUSES)}")
-    items, total = db.list_meetings(limit=limit, offset=offset, status=status)
+    items, total = db.list_meetings(limit=limit, offset=offset, status=status,
+                                    owner_id=scope().owner_id)   # 跨會議查詢必須帶範圍（K3）
     return {"items": items, "total": total}
 
 
 @router.get("/meetings/{meeting_id}", response_model=MeetingOut)
 def get_meeting(meeting_id: str):
-    meeting = _require(meeting_id)
+    meeting = require_meeting(meeting_id)
     path = meeting.pop("audio_path", "")
     meeting["audio_available"] = bool(path) and Path(path).exists()
     if meeting["status"] == "done":
