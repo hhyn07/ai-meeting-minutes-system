@@ -11,7 +11,7 @@ import shutil
 from pathlib import Path
 
 from .. import config, db
-from . import audio, gemini, postprocess, stt
+from . import audio, gemini, llm, postprocess, stt
 
 log = logging.getLogger(__name__)
 
@@ -89,7 +89,11 @@ def _summarize(meeting: dict) -> None:
         segments = db.get_segments(mid)
         # 摘要策略 → 後處理鏈 → 伺服器端來源回填（K2；沒有任何外掛時行為與 v0.3 相同）
         out, actions, decisions = postprocess.summarize(meeting, segments)
-        db.save_summary(mid, out.overview, out.key_points, actions, decisions)
+        # 重點與待確認事項（M02）：來源同樣由伺服器回填（K5）；db.save_summary 還會再驗一次
+        has_ts = meeting["has_timestamps"]
+        db.save_summary(mid, out.overview, llm.resolve_text_sources(out.key_points, segments, has_ts),
+                        actions, decisions,
+                        open_questions=llm.resolve_text_sources(getattr(out, "open_questions", []), segments, has_ts))
     except gemini.GeminiError as e:
         log.warning("摘要失敗 %s：%s", mid, type(e).__name__)
         raise StageError("summarizing", str(e)[:500]) from e   # GeminiError 的訊息已整理過，不含內容

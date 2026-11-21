@@ -22,7 +22,7 @@ def client(tmp_path, monkeypatch):
     db.init_db()
     monkeypatch.setattr(stt, "transcribe_chunk",
                         lambda path, offset, duration, hint="": [{"start": offset, "end": offset + 1, "text": "你好"}])
-    monkeypatch.setattr(llm, "summarize", lambda text, participants=None: good_output(
+    monkeypatch.setattr(llm, "summarize", lambda text, participants=None, **kw: good_output(
         action_items=[{"owner": "小明", "task": "做事", "due": None, "source_idx": 0}], decisions=[]))
     return TestClient(app)  # 不進入 lifespan
 
@@ -100,7 +100,7 @@ def test_transcript_available_while_summary_not_done(client, tmp_path, monkeypat
     """摘要失敗時，逐字稿仍可從詳情與下載端點取得。"""
     from app.services import gemini
 
-    def boom(text, participants=None):
+    def boom(text, participants=None, **kw):
         raise gemini.GeminiError("Gemini 金鑰無效或沒有權限（HTTP 401）")
 
     monkeypatch.setattr(llm, "summarize", boom)

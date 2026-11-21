@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import config, db, hooks, main, migrations, plugins, routes  # noqa: E402
 from app.schemas import LLMOutput  # noqa: E402
-from app.services import export, gemini, llm, postprocess, similarity  # noqa: E402
+from app.services import export, gemini, llm, postprocess, prompt, similarity  # noqa: E402
 
 from helpers import good_output  # noqa: E402
 
@@ -148,6 +148,10 @@ def _capture_prompt(monkeypatch):
 
 
 def test_no_rules_means_prompt_identical_to_v03(monkeypatch):
+    # 只留基線規則（general 模板沒有指示）。模組登記的規則（例：M02 的待確認事項規則）不屬於這個測試的範圍，
+    # 它們各自的測試在 test_open_questions.py；isolated_hooks 會在測試結束後還原登記。
+    hooks._state["prompt_rules"].clear()
+    hooks.add_prompt_rule(prompt.template_rule)
     sent = _capture_prompt(monkeypatch)
     segs = [{"idx": 0, "start_sec": 1.0, "speaker": None, "text": "你好"}]
     postprocess.summarize_single(segs, hooks.Ctx(meeting={"template": "general"}, segments=segs,

@@ -70,7 +70,7 @@ def test_retry_txt_download_and_delete_audio_without_ffmpeg(tmp_path, monkeypatc
             time.sleep(0.05)
         return m
 
-    def boom(text, participants=None):
+    def boom(text, participants=None, **kw):
         raise gemini.GeminiError("x")
 
     monkeypatch.setattr(llm, "summarize", boom)
@@ -86,7 +86,7 @@ def test_retry_txt_download_and_delete_audio_without_ffmpeg(tmp_path, monkeypatc
     assert r.status_code == 200 and r.json() == {"id": mid, "audio_available": False}
 
     # pipeline_ctl：失敗的會議可重試，成功後不能再重試
-    monkeypatch.setattr(llm, "summarize", lambda text, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda text, participants=None, **kw: good_output())
     r = client.post(f"/api/meetings/{mid}/retry")
     assert r.status_code == 202 and r.json()["status"] == "queued"
     assert wait(mid)["status"] == "done"
