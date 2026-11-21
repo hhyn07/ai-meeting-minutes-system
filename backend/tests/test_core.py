@@ -82,7 +82,7 @@ def test_llm_schema_defaults_and_bounds():
         good_output(key_points=[])
     with pytest.raises(Exception):
         good_output(key_points=[str(i) for i in range(8)])
-    assert good_output(key_points=["只有一點"]).key_points == ["只有一點"]   # H-2
+    assert [k.text for k in good_output(key_points=["只有一點"]).key_points] == ["只有一點"]   # H-2（M02 起重點是 {text, source_idx} 物件）
 
 
 def test_source_idx_garbage_becomes_none():
@@ -230,7 +230,7 @@ def test_transcript_visible_before_summary_and_chunks_stream_in(env, monkeypatch
         seen_during_stt.append((db.count_segments(mid), db.get_meeting(mid)["status"]))
         return [seg(offset, f"段{path.stem}")]
 
-    def fake_sum(text, participants=None):
+    def fake_sum(text, participants=None, **kw):
         m = db.get_meeting(mid)
         # 摘要開始時，逐字稿已完整寫入且可被讀取，狀態是 summarizing
         assert m["status"] == "summarizing" and m["transcript_complete"] is True
@@ -265,7 +265,7 @@ def test_chunk_failure_keeps_partial_transcript_and_retry_resumes(env, monkeypat
         return [seg(offset, path.stem)]
 
     monkeypatch.setattr(stt, "transcribe_chunk", fake_stt)
-    monkeypatch.setattr(llm, "summarize", lambda text, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda text, participants=None, **kw: good_output())
     pipeline.run_meeting(mid)
     m = db.get_meeting(mid)
     assert (m["status"], m["failed_stage"]) == ("failed", "transcribing")
@@ -292,7 +292,7 @@ def test_summary_failure_keeps_transcript_and_retry_skips_stt(env, monkeypatch):
         n["stt"] += 1
         return [seg(0, "字")]
 
-    def boom(text, participants=None):
+    def boom(text, participants=None, **kw):
         raise gemini.GeminiError("Gemini 金鑰無效或沒有權限（HTTP 401）")
 
     monkeypatch.setattr(stt, "transcribe_chunk", fake_stt)
@@ -302,7 +302,7 @@ def test_summary_failure_keeps_transcript_and_retry_skips_stt(env, monkeypatch):
     assert (m["status"], m["failed_stage"]) == ("failed", "summarizing")
     assert m["transcript_complete"] is True and len(db.get_segments(mid)) == 1
 
-    monkeypatch.setattr(llm, "summarize", lambda text, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda text, participants=None, **kw: good_output())
     pipeline.prepare_retry(m)
     pipeline.run_meeting(mid)
     assert db.get_meeting(mid)["status"] == "done" and n["stt"] == 1
@@ -313,7 +313,7 @@ def test_transcript_only_then_summarize_later(env, monkeypatch):
     fake_chunks(monkeypatch, n=1)
     monkeypatch.setattr(stt, "transcribe_chunk", lambda p, o, d, h="": [seg(0, "字")])
     called = []
-    monkeypatch.setattr(llm, "summarize", lambda t, participants=None: called.append(1) or good_output())
+    monkeypatch.setattr(llm, "summarize", lambda t, participants=None, **kw: called.append(1) or good_output())
     pipeline.run_meeting(mid)
     m = db.get_meeting(mid)
     assert m["status"] == "transcribed" and m["transcript_complete"] and not called
@@ -335,7 +335,7 @@ def test_missing_key_fails_before_any_transcription(env, monkeypatch):
 
 def test_transcript_input_skips_stt_and_needs_no_audio(env, monkeypatch):
     monkeypatch.setattr(stt, "transcribe_chunk", lambda *a, **k: pytest.fail("不應呼叫轉寫"))
-    monkeypatch.setattr(llm, "summarize", lambda t, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda t, participants=None, **kw: good_output())
     db.create_meeting(id="t1", title="貼上", meeting_date="2026-11-12", participants=[],
                       audio_path="", duration_sec=None, input_type="transcript",
                       has_timestamps=False, segments=[seg(0, "一"), seg(0, "二")])
@@ -348,14 +348,14 @@ def test_keep_audio_false_deleted_on_success_kept_on_failure(env, monkeypatch):
     fake_chunks(monkeypatch, n=1)
     monkeypatch.setattr(stt, "transcribe_chunk", lambda p, o, d, h="": [seg(0, "字")])
     mid = new_meeting("k1", "k1.wav", keep_audio=False)
-    monkeypatch.setattr(llm, "summarize", lambda t, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda t, participants=None, **kw: good_output())
     pipeline.run_meeting(mid)
     m = db.get_meeting(mid)
     assert m["status"] == "done" and m["audio_path"] == "" and m["audio_deleted_at"]
     assert not (config.audio_dir() / "k1.wav").exists()
 
     mid2 = new_meeting("k2", "k2.wav", keep_audio=False)
-    monkeypatch.setattr(llm, "summarize", lambda t, participants=None: (_ for _ in ()).throw(gemini.GeminiError("x")))
+    monkeypatch.setattr(llm, "summarize", lambda t, participants=None, **kw: (_ for _ in ()).throw(gemini.GeminiError("x")))
     pipeline.run_meeting(mid2)
     assert db.get_meeting(mid2)["status"] == "failed"
     assert (config.audio_dir() / "k2.wav").exists()     # 失敗時保留，確保可重試
@@ -400,7 +400,7 @@ def test_second_meeting_stays_queued_until_lock_released(env, monkeypatch):
     mid = new_meeting()
     fake_chunks(monkeypatch, n=1)
     monkeypatch.setattr(stt, "transcribe_chunk", lambda p, o, d, h="": [seg(0, "字")])
-    monkeypatch.setattr(llm, "summarize", lambda t, participants=None: good_output())
+    monkeypatch.setattr(llm, "summarize", lambda t, participants=None, **kw: good_output())
     stt.TRANSCRIBE_LOCK.acquire()
     t = threading.Thread(target=pipeline.run_meeting, args=(mid,))
     t.start()

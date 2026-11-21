@@ -11,7 +11,7 @@
 | hhyn07 | S0 全部：S0-A（後端接縫與共用欄位）、S0-B（前端接縫與 Mock） |
 | 另一位同學 | M01～M06 |
 
-M01、M02、M05 的 PR 1 是 hhyn07 在分工變更前完成的，之後由另一位同學接手。這三份**沒有合併進 `main`**，程式與文件（`docs/modules/M01/` 等）在分支 `a/m01-validation`、`a/m05-merge`（已推上 GitHub）與 `a/m02-schema`（只在 hhyn07 本機，M02 的檔案尚未 commit）。
+M01、M02、M05 的 PR 1 是 hhyn07 在分工變更前完成的，之後由另一位同學接手。這三份**沒有合併進 `main`**，程式與文件（`docs/modules/M01/` 等）在分支 `a/m01-validation`、`a/m05-merge`（已推上 GitHub）與 `a/m02-schema`（只在 hhyn07 本機，M02 的檔案尚未 commit）。M01、M02 已於 2026-11-21 從目前的程式重新實作（見 `docs/modules/M01/`、`docs/modules/M02/`）。
 
 - **順序：** S0 全部完成後，另一位同學才開始 M01～M06。
 - **審核：** S0 的 PR 由 hhyn07 自行審核合併，不需另一位同學審核。
@@ -47,6 +47,10 @@ docs/
     M01/                   語意驗證（另一位同學）
       README.md            範圍、PR 拆分、驗收進度
       PR1-validation.md    PR 1：規則、設定、決定、檢測、錯誤與處理、code review
+      issues.md            待解決問題與改善紀錄
+    M02/                   待確認事項與重點來源（另一位同學）
+      README.md            範圍、PR 拆分、驗收進度
+      PR1-open-questions.md  PR 1：做了什麼、決定、錯誤與處理、檢測（含尚未執行的項目）、code review
       issues.md            待解決問題與改善紀錄
 ```
 

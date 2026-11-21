@@ -1,5 +1,6 @@
 """Pydantic：Gemini 輸出驗證（逐字稿與摘要）與 API 回應模型。"""
-from typing import Optional, Union
+import re
+from typing import Any, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -92,9 +93,50 @@ class LLMDecision(BaseModel):
         return _clean_idx(v)
 
 
+MAX_OPEN_QUESTIONS = 5      # 待確認事項上限（規格書 §5.4）：超過時保留前 5 項，不視為格式錯誤
+
+
+class LLMTextItem(BaseModel):
+    """重點、待確認事項（LLM 輸出 v2，M02）：文字＋來源句編號。
+
+    來源秒數不由模型提供：source_sec 一律由伺服器依該句 start_sec 回填（K5）。
+    """
+    text: str
+    source_idx: Optional[int] = None
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, v):
+        # 單行文字：內部換行改成空白，避免把 Markdown 匯出的結構弄亂（例如夾帶「## 標題」）
+        v = re.sub(r"\s*[\r\n]+\s*", " ", v).strip()
+        if not v:
+            raise ValueError("text 不可為空")
+        return v
+
+    @field_validator("source_idx", mode="before")
+    @classmethod
+    def _idx(cls, v):
+        return _clean_idx(v)
+
+
+def _as_item(x: Any) -> Any:
+    """相容 v1：字串視為沒有來源的項目。"""
+    return {"text": x} if isinstance(x, str) else x
+
+
+def _usable_question(x: Any) -> bool:
+    """待確認事項是選填的附加內容：空白或形狀不對的項目直接略過，不讓整份摘要因此失敗。"""
+    if isinstance(x, LLMTextItem):          # 程式內部組裝的物件（已驗證過）
+        return True
+    return isinstance(x, dict) and isinstance(x.get("text"), str) and bool(x["text"].strip())
+
+
 class LLMOutput(BaseModel):
     overview: str
-    key_points: list[str] = Field(min_length=1, max_length=7)
+    key_points: list[LLMTextItem] = Field(min_length=1, max_length=7)
+    # default_factory（不是 default=[]）：JSON schema 不會帶出 default，避免部分版本的
+    # Gemini SDK 以「response schema 不支援 default」拒絕請求；欄位缺漏時 Python 端仍為 []。
+    open_questions: list[LLMTextItem] = Field(default_factory=list)
     action_items: list[LLMActionItem]
     decisions: list[LLMDecision]
 
@@ -106,13 +148,26 @@ class LLMOutput(BaseModel):
             raise ValueError("overview 不可為空")
         return v
 
-    @field_validator("key_points")
+    @field_validator("key_points", mode="before")
     @classmethod
-    def _points(cls, v):
-        v = [p.strip() for p in v]
-        if any(not p for p in v):
-            raise ValueError("key_points 不可含空字串")
-        return v
+    def _points_in(cls, v):
+        return [_as_item(x) for x in v] if isinstance(v, list) else v
+
+    @field_validator("open_questions", mode="before")
+    @classmethod
+    def _questions_in(cls, v):
+        if v is None:
+            return []
+        if isinstance(v, (str, dict)):
+            v = [v]
+        if not isinstance(v, list):
+            return []
+        return [x for x in (_as_item(i) for i in v) if _usable_question(x)]
+
+    @field_validator("open_questions")
+    @classmethod
+    def _questions_cap(cls, v):
+        return v[:MAX_OPEN_QUESTIONS]
 
 
 # ---------- API 回應 ----------
@@ -149,6 +204,7 @@ class TextItemOut(BaseModel):
 class SummaryOut(BaseModel):
     overview: str
     key_points: list[TextItemOut]      # S0-A PR 5b 起為物件形狀；舊資料的字串由 db.text_items 轉接
+    open_questions: list[TextItemOut] = []   # M02：待確認事項（K6）；舊會議沒有，回傳 []
 
 
 class ActionItemOut(BaseModel):

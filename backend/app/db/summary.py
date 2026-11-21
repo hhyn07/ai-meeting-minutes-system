@@ -30,6 +30,15 @@ def text_items(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _load_list(raw: Any) -> list[Any]:
+    """讀取 JSON 陣列欄位；欄位損毀（不是合法 JSON 或不是陣列）時視為空，不讓一筆壞資料弄壞整份回應。"""
+    try:
+        v = json.loads(raw or "[]")
+    except (TypeError, ValueError):
+        return []
+    return v if isinstance(v, list) else []
+
+
 def _resolve_text_sources(c, meeting_id: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """K5：source_idx 必須是存在的句子；source_sec 一律由伺服器依該句 start_sec 回填，不採信呼叫端給的秒數
     （沒有時間戳記的會議為 0.0，與 llm.resolve_sources 相同）。不存在的句編號 → 來源未確認。"""
@@ -59,10 +68,12 @@ def clear_summary(meeting_id: str) -> None:
 def save_summary(
     meeting_id: str, overview: str, key_points: list[Any],
     action_items: list[dict[str, Any]], decisions: list[dict[str, Any]],
+    open_questions: list[Any] | None = None,
 ) -> None:
     """同一個交易內寫入 summary、action_items、decisions，並把狀態設為 done。
 
-    key_points 可以是字串或 {text, source_idx, source_sec}，一律以物件形狀存放（K6）。
+    key_points、open_questions（M02，沒給＝[]）可以是字串或 {text, source_idx, source_sec}，
+    一律以物件形狀存放（K6）；source_sec 由伺服器依該句 start_sec 回填（K5）。
     待辦、決議的 source_sec 為 None 代表「來源未確認」，以 -1 存放（欄位為 NOT NULL）。
     generated_at（K1）寫入這次產生的時間，M05 用它判斷摘要是否過時。
     """
@@ -72,12 +83,15 @@ def save_summary(
     now = now_iso()
     with connect() as c:
         points = _resolve_text_sources(c, meeting_id, text_items(key_points))
+        questions = _resolve_text_sources(c, meeting_id, text_items(open_questions))
         c.execute("DELETE FROM summaries WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM action_items WHERE meeting_id=?", (meeting_id,))
         c.execute("DELETE FROM decisions WHERE meeting_id=?", (meeting_id,))
         c.execute(
-            "INSERT INTO summaries (meeting_id, overview, key_points, generated_at) VALUES (?,?,?,?)",
-            (meeting_id, overview, json.dumps(points, ensure_ascii=False), now),
+            "INSERT INTO summaries (meeting_id, overview, key_points, open_questions, generated_at)"
+            " VALUES (?,?,?,?,?)",
+            (meeting_id, overview, json.dumps(points, ensure_ascii=False),
+             json.dumps(questions, ensure_ascii=False), now),
         )
         c.executemany(
             "INSERT INTO action_items (meeting_id, owner, task, due, source_sec, source_idx)"
@@ -96,9 +110,9 @@ def save_summary(
 
 
 def get_result(meeting_id: str) -> dict[str, Any]:
-    """逐字稿、摘要、待辦、決議。重點一律回傳物件形狀（舊資料的字串在這裡轉接，K6）。"""
+    """逐字稿、摘要（含重點、待確認事項）、待辦、決議。重點與待確認事項一律回傳物件形狀（舊資料的字串在這裡轉接，K6）。"""
     with connect() as c:
-        s = c.execute("SELECT overview, key_points FROM summaries WHERE meeting_id=?",
+        s = c.execute("SELECT overview, key_points, open_questions FROM summaries WHERE meeting_id=?",
                       (meeting_id,)).fetchone()
         items = c.execute(
             "SELECT id, owner, task, due, is_done, source_sec, source_idx FROM action_items"
@@ -108,7 +122,9 @@ def get_result(meeting_id: str) -> dict[str, Any]:
             (meeting_id,)).fetchall()
     summary = None
     if s is not None:
-        summary = {"overview": s["overview"], "key_points": text_items(json.loads(s["key_points"] or "[]"))}
+        summary = {"overview": s["overview"],
+                   "key_points": text_items(_load_list(s["key_points"])),
+                   "open_questions": text_items(_load_list(s["open_questions"]))}   # M02；舊會議為 []
     return {
         "transcript": get_segments(meeting_id),
         "summary": summary,

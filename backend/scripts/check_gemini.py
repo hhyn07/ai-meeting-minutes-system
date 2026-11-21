@@ -36,6 +36,11 @@ def main() -> None:
             for i, s in enumerate(all_segs)]
     out = llm.summarize(llm.build_transcript_text(rows))
     print("摘要：", out.overview)
+    # M02：確認真實模型接受含 open_questions 的 schema，並檢查來源編號是否落在逐字稿範圍內
+    valid = {r["idx"] for r in rows}
+    for label, items in (("重點", out.key_points), ("待確認事項", out.open_questions)):
+        bad = sum(1 for it in items if it.source_idx is None or it.source_idx not in valid)
+        print(f"{label}：{len(items)} 項，來源無效或缺漏 {bad} 項")
 
 
 if __name__ == "__main__":

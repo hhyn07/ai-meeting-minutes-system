@@ -1,5 +1,5 @@
 {
-  "_note": "FAKE_LLM 開發開關回傳的固定內容（app/services/fake_llm.py）。團隊自編，不是任何真實會議。transcript 是語音轉文字的結果（每段音訊都回傳這幾句，依字數均分時間）；summary 是摘要結果，source_idx 指向 transcript 的句編號（從 0 起算）。",
+  "_note": "FAKE_LLM 開發開關回傳的固定內容（app/services/fake_llm.py）。團隊自編，不是任何真實會議。transcript 是語音轉文字的結果（每段音訊都回傳這幾句，依字數均分時間）；summary 是摘要結果，key_points、open_questions、action_items、decisions 的 source_idx 都指向 transcript 的句編號（從 0 起算）。",
   "transcript": [
     "今天的會議主要確認期末專題的進度。",
     "小明說後端的 API 已經完成八成，剩下匯出功能。",
@@ -15,18 +15,58 @@
   "summary": {
     "overview": "確認期末專題進度：後端 API 完成八成、前端本週出初版；決定簡報統一使用學校範本，下次會議改到星期三晚上。部署方式尚未定案。",
     "key_points": [
-      "後端 API 已完成八成，剩下匯出功能",
-      "前端畫面本週完成初版",
-      "測試資料不足，需要再準備三份範例會議"
+      {
+        "text": "後端 API 已完成八成，剩下匯出功能",
+        "source_idx": 1
+      },
+      {
+        "text": "前端畫面本週完成初版",
+        "source_idx": 2
+      },
+      {
+        "text": "測試資料不足，需要再準備三份範例會議",
+        "source_idx": 4
+      }
+    ],
+    "open_questions": [
+      {
+        "text": "部署要用 Docker 還是直接裝在主機上，尚未有結論",
+        "source_idx": 6
+      },
+      {
+        "text": "三份範例會議各自要涵蓋哪些情境，還沒有說明",
+        "source_idx": 4
+      }
     ],
     "action_items": [
-      {"owner": "小明", "task": "補齊三份範例會議的測試資料", "due": "下週五", "source_idx": 5},
-      {"owner": "小華", "task": "完成前端畫面初版", "due": "這週", "source_idx": 2},
-      {"owner": "小華", "task": "整理一份部署方式的比較", "due": null, "source_idx": 8}
+      {
+        "owner": "小明",
+        "task": "補齊三份範例會議的測試資料",
+        "due": "下週五",
+        "source_idx": 5
+      },
+      {
+        "owner": "小華",
+        "task": "完成前端畫面初版",
+        "due": "這週",
+        "source_idx": 2
+      },
+      {
+        "owner": "小華",
+        "task": "整理一份部署方式的比較",
+        "due": null,
+        "source_idx": 8
+      }
     ],
     "decisions": [
-      {"content": "簡報統一使用學校的範本", "source_idx": 3},
-      {"content": "下次會議改到星期三晚上", "source_idx": 7}
+      {
+        "content": "簡報統一使用學校的範本",
+        "source_idx": 3
+      },
+      {
+        "content": "下次會議改到星期三晚上",
+        "source_idx": 7
+      }
     ]
   }
 }

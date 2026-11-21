@@ -4,7 +4,7 @@ pipeline 的摘要階段：
     ctx → 選摘要策略（預設 single）→ LLMOutput → run_postprocessors（序號小的先）→
     llm.resolve_sources（source_sec 一律由伺服器依句子 start_sec 回填，K5）→ 存檔
 
-序號 100（基線）：來源編號驗證——不存在的 source_idx 改為 None（來源未確認）。
+序號 100（基線）：來源編號驗證——不存在的 source_idx 改為 None（來源未確認）；M02 起也涵蓋 key_points、open_questions。
 最後的 resolve_sources 仍會再驗一次，所以即使某個後處理器出錯被略過，來源也不會錯。
 """
 from .. import hooks
@@ -13,13 +13,15 @@ from . import llm, prompt
 
 
 def validate_sources(out: LLMOutput, ctx: hooks.Ctx) -> LLMOutput:
-    """序號 100：source_idx 必須是逐字稿中存在的句編號，否則改為 None。"""
+    """序號 100：source_idx 必須是逐字稿中存在的句編號，否則改為 None（涵蓋重點、待確認事項、待辦、決議）。"""
     valid = {s["idx"] for s in ctx.segments}
 
     def fix(item):
         return item if item.source_idx is None or item.source_idx in valid else item.model_copy(update={"source_idx": None})
 
-    return out.model_copy(update={"action_items": [fix(a) for a in out.action_items],
+    return out.model_copy(update={"key_points": [fix(k) for k in out.key_points],
+                                  "open_questions": [fix(q) for q in out.open_questions],
+                                  "action_items": [fix(a) for a in out.action_items],
                                   "decisions": [fix(d) for d in out.decisions]})
 
 

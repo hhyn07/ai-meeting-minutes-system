@@ -39,6 +39,12 @@ def _point_line(p: str | dict[str, Any], has_timestamps: bool) -> str:
     return f"{text}（{source_label(p, has_timestamps)}）" if p.get("source_idx") is not None else text
 
 
+def _question_line(q: dict[str, Any], has_timestamps: bool) -> str:
+    """待確認事項（M02）：一律標來源；來源無法確認時寫「來源未確認」（K5）。文字壓成單行，避免破壞版面。"""
+    text = " ".join(str(q.get("text", "")).split())
+    return f"- {text}（{source_label(q, has_timestamps)}）"
+
+
 def build_markdown(meeting: dict[str, Any], result: dict[str, Any]) -> str:
     has_ts = meeting.get("has_timestamps", True)
     participants = "、".join(meeting["participants"]) if meeting["participants"] else "未填"
@@ -54,6 +60,11 @@ def build_markdown(meeting: dict[str, Any], result: dict[str, Any]) -> str:
         "### 重點",
     ]
     lines += [_point_line(p, has_ts) for p in summary["key_points"]] or [EMPTY]
+
+    # 待確認事項（M02）：沒有時整個區塊不出現（舊會議的匯出內容與 M02 之前完全相同）
+    questions = summary.get("open_questions") or []
+    if questions:
+        lines += ["", "## 待確認事項"] + [_question_line(q, has_ts) for q in questions]
 
     src_head = "來源時間" if has_ts else "來源句"
     lines += ["", "## 待辦事項"]
