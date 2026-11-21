@@ -113,12 +113,13 @@ def _ctx(segments=None):
 
 
 def test_postprocessors_run_in_order_and_failures_are_skipped():
+    # 序號 200、300 已由 M01 登記（plugins/validation.py），這裡改用 210、310（M01 之後的 PR）
     seen = []
-    hooks.add_postprocessor(lambda out, ctx: seen.append(300) or out, 300)
+    hooks.add_postprocessor(lambda out, ctx: seen.append(310) or out, 310)
     hooks.add_postprocessor(_boom, 250)
-    hooks.add_postprocessor(lambda out, ctx: seen.append(200) or out.model_copy(update={"overview": "改過"}), 200)
+    hooks.add_postprocessor(lambda out, ctx: seen.append(210) or out.model_copy(update={"overview": "改過"}), 210)
     out = hooks.run_postprocessors(good_output(), _ctx())
-    assert seen == [200, 300] and out.overview == "改過"
+    assert seen == [210, 310] and out.overview == "改過"
 
 
 def test_postprocessor_order_conflict_rejected_but_same_fn_is_idempotent():

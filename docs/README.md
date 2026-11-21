@@ -44,6 +44,10 @@ docs/
       PR3-mock.md          PR 3：Mock 層（npm run dev:mock）
       PR4-ci.md            PR 4：CI、零修改擴充驗收、Dockerfile 用 lock 檔
       issues.md            待解決問題與改善紀錄
+    M01/                   語意驗證（另一位同學）
+      README.md            範圍、PR 拆分、驗收進度
+      PR1-validation.md    PR 1：規則、設定、決定、檢測、錯誤與處理、code review
+      issues.md            待解決問題與改善紀錄
 ```
 
 前端模組的寫法另見 [`frontend/src/modules/README.md`](../frontend/src/modules/README.md)。
