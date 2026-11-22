@@ -52,6 +52,10 @@ docs/
       README.md            範圍、PR 拆分、驗收進度
       PR1-open-questions.md  PR 1：做了什麼、決定、錯誤與處理、檢測（含尚未執行的項目）、code review
       issues.md            待解決問題與改善紀錄
+    M03/                   音檔串流與播放器・來源跳轉（另一位同學）
+      README.md            範圍、PR 拆分、驗收進度
+      PR1-audio-player.md  PR 1：做了什麼、決定、錯誤與處理、檢測（含沒執行的項目）、code review
+      issues.md            待解決問題與改善紀錄
 ```
 
 前端模組的寫法另見 [`frontend/src/modules/README.md`](../frontend/src/modules/README.md)。
