@@ -205,6 +205,7 @@ class SummaryOut(BaseModel):
     overview: str
     key_points: list[TextItemOut]      # S0-A PR 5b 起為物件形狀；舊資料的字串由 db.text_items 轉接
     open_questions: list[TextItemOut] = []   # M02：待確認事項（K6）；舊會議沒有，回傳 []
+    edited_by_user: bool = False             # M04：概要或重點被人工改過（K4 鎖定）
 
 
 class ActionItemOut(BaseModel):
@@ -215,6 +216,10 @@ class ActionItemOut(BaseModel):
     is_done: bool = False
     source_idx: Optional[int] = None
     source_sec: Optional[float] = None   # None = 來源未確認
+    due_date: Optional[str] = None       # K1：YYYY-MM-DD（M04 驗證、M13a 填入、M13b 顯示）
+    edited_by_user: bool = False         # M04：K4 鎖定（人工修改過）
+    is_new: bool = False                 # M05 設為 true；M04 於編輯、勾選、確認後清除
+    origin: str = "ai"                   # "ai"｜"manual"（手動新增＝鎖定，且沒有來源，K5）
 
 
 class DecisionOut(BaseModel):
@@ -222,6 +227,9 @@ class DecisionOut(BaseModel):
     content: str
     source_idx: Optional[int] = None
     source_sec: Optional[float] = None
+    edited_by_user: bool = False
+    is_new: bool = False
+    origin: str = "ai"
 
 
 class MeetingOut(BaseModel):
@@ -280,7 +288,3 @@ class MeetingPatch(BaseModel):
     meeting_date: Optional[str] = None
     participants: Optional[Union[str, list[str]]] = None
     template: Optional[str] = None       # 會議類型模板 id；必須是已登記的模板（K1）
-
-
-class ActionItemPatch(BaseModel):
-    is_done: bool

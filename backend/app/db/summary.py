@@ -39,6 +39,28 @@ def _load_list(raw: Any) -> list[Any]:
     return v if isinstance(v, list) else []
 
 
+# 待辦、決議的對外欄位（K1 的 edited_by_user／is_new／origin／due_date 於 M04 起對外提供，
+# 前端才能顯示鎖頭、「新」與「手動新增」）。get_result 與 M04 的寫入端（db/editing.py）共用，形狀只有一份。
+ACTION_COLS = "id, owner, task, due, due_date, is_done, source_sec, source_idx, edited_by_user, is_new, origin"
+DECISION_COLS = "id, content, source_sec, source_idx, edited_by_user, is_new, origin"
+
+
+def _flags(d: dict[str, Any]) -> dict[str, Any]:
+    for k in ("is_done", "edited_by_user", "is_new"):
+        if k in d:
+            d[k] = bool(d[k])
+    return d
+
+
+def action_row(row) -> dict[str, Any]:
+    """待辦一列 → 對外形狀（來源 -1 轉 None；0/1 轉布林）。"""
+    return _flags(_src(row))
+
+
+def decision_row(row) -> dict[str, Any]:
+    return _flags(_src(row))
+
+
 def _resolve_text_sources(c, meeting_id: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """K5：source_idx 必須是存在的句子；source_sec 一律由伺服器依該句 start_sec 回填，不採信呼叫端給的秒數
     （沒有時間戳記的會議為 0.0，與 llm.resolve_sources 相同）。不存在的句編號 → 來源未確認。"""
@@ -112,22 +134,21 @@ def save_summary(
 def get_result(meeting_id: str) -> dict[str, Any]:
     """逐字稿、摘要（含重點、待確認事項）、待辦、決議。重點與待確認事項一律回傳物件形狀（舊資料的字串在這裡轉接，K6）。"""
     with connect() as c:
-        s = c.execute("SELECT overview, key_points, open_questions FROM summaries WHERE meeting_id=?",
-                      (meeting_id,)).fetchone()
+        s = c.execute("SELECT overview, key_points, open_questions, edited_by_user FROM summaries"
+                      " WHERE meeting_id=?", (meeting_id,)).fetchone()
         items = c.execute(
-            "SELECT id, owner, task, due, is_done, source_sec, source_idx FROM action_items"
-            " WHERE meeting_id=? ORDER BY id", (meeting_id,)).fetchall()
+            f"SELECT {ACTION_COLS} FROM action_items WHERE meeting_id=? ORDER BY id", (meeting_id,)).fetchall()
         decs = c.execute(
-            "SELECT id, content, source_sec, source_idx FROM decisions WHERE meeting_id=? ORDER BY id",
-            (meeting_id,)).fetchall()
+            f"SELECT {DECISION_COLS} FROM decisions WHERE meeting_id=? ORDER BY id", (meeting_id,)).fetchall()
     summary = None
     if s is not None:
         summary = {"overview": s["overview"],
                    "key_points": text_items(_load_list(s["key_points"])),
-                   "open_questions": text_items(_load_list(s["open_questions"]))}   # M02；舊會議為 []
+                   "open_questions": text_items(_load_list(s["open_questions"])),   # M02；舊會議為 []
+                   "edited_by_user": bool(s["edited_by_user"])}                     # M04：摘要被人工改過（K4 鎖定）
     return {
         "transcript": get_segments(meeting_id),
         "summary": summary,
-        "action_items": [_src(r) | {"is_done": bool(r["is_done"])} for r in items],
-        "decisions": [_src(r) for r in decs],
+        "action_items": [action_row(r) for r in items],
+        "decisions": [decision_row(r) for r in decs],
     }
