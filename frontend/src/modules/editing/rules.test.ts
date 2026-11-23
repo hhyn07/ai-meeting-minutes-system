@@ -82,8 +82,8 @@ describe("鎖定（K4）", () => {
 });
 
 describe("planUpdate（與後端 plan_update 相同）", () => {
-  const action = (o = {}) => ({ id: 1, owner: "小明", task: "補測試", due: "下週五", due_date: null, is_done: false, edited_by_user: false, is_new: false, origin: "ai", ...o });
-  const decision = (o = {}) => ({ id: 1, content: "採用 A", edited_by_user: false, is_new: false, origin: "ai", ...o });
+  const action = (o = {}) => ({ id: 1, owner: "小明", task: "補測試", due: "下週五", due_date: null, is_done: false, edited_by_user: false, is_new: false, origin: "ai" as const, ...o });
+  const decision = (o = {}) => ({ id: 1, content: "採用 A", edited_by_user: false, is_new: false, origin: "ai" as const, ...o });
 
   it.each([["task", "改"], ["owner", "小華"], ["due", "明天"], ["due_date", "2026-12-01"], ["due", null]])("內容欄位 %s 改變 → 鎖定", (f, v) => {
     expect(planUpdate("action", action(), { [f]: v })).toEqual({ [f]: v, edited_by_user: true });
