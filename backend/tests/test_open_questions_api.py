@@ -146,7 +146,9 @@ def test_response_shape_has_objects_for_key_points_and_open_questions(client, mo
     assert m["summary"]["open_questions"] == [
         {"text": "待確認", "source_idx": 3, "source_sec": 14.0},
         {"text": "沒來源", "source_idx": None, "source_sec": None}]
-    assert set(m["summary"]) == {"overview", "key_points", "open_questions"}
+    # M04 契約變更（docs/changes/2026-11-23-m04-item-fields-and-patch.md）：summary 多了 edited_by_user（K4 鎖定）
+    assert set(m["summary"]) == {"overview", "key_points", "open_questions", "edited_by_user"}
+    assert m["summary"]["edited_by_user"] is False
 
 
 def test_hallucinated_source_idx_is_unconfirmed_not_an_error(client, monkeypatch):
