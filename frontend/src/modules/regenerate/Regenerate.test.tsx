@@ -161,7 +161,7 @@ describe("確認對話框", () => {
   });
 
   it("金鑰未設定時提示會失敗但原內容不會變動", async () => {
-    serve((method, url) => url === "/api/health"
+    serve((_method, url) => url === "/api/health"
       ? new Response(JSON.stringify({ llm_configured: false, fake_llm: false })) : null);
     const { dialog } = await openDialog();
     await waitFor(() => expect(dialog.textContent).toContain("GEMINI_API_KEY"));
