@@ -36,6 +36,8 @@
 | E2 | 我的測試替身遞迴（替換 `_planner` 後，替身又呼叫被替換的名稱 → `RecursionError`） | 第一次執行測試 | 測試錯誤，不是產品錯誤。先保存原函式再替換 |
 | E3 | Mock 偷偷依賴 M04 的型別宣告（`ActionItem.due_date`、`Decision.edited_by_user` 是 M04 的 `api.ts` 以介面合併宣告的） | `tsc --strict` | 在 M05 自己的 `api.ts` 補上**同型別**的宣告（允許重複宣告）；已驗證含與不含 M04 的 `api.ts` 都能通過 |
 | E4 | 其他模組的 Mock 把 `GET` 包成回傳複本（M02），M05 的 Mock 若走 `GET` 取得會議，修改不會持久 | 讀 M04 mock 檔頭的說明後確認 | 在 `mock/baseline.ts` 加一個 Mock 專用匯出 `liveMockMeeting()`（唯一動到的 Mock 共用檔，一個函式） |
+| E6 | **CI 回報 `Regenerate.test.tsx` 有 10 項失敗**：測試輔助函式 `openDialog()` 只去找按鈕，**沒有 render 頁面**（`<body />` 是空的）。直接呼叫 `open()` 的 5 項通過，所有走 `openDialog()` 的 10 項失敗 | CI（本機沒有 jsdom／vitest，這個檔案在提交前**從未實際執行過**，文件裡也如實標為「未執行」） | `openDialog()` 改為自己 render。修正後仍未能本機執行，請以 CI 為準 |
+| E7 | 修 E6 時逐項對照元件後發現另一個遲早會爆的問題：`queryByRole("checkbox")` 會抓到背後頁面的待辦「標記完成」checkbox，而不是對話框內的 | 對照 `ActionTable.tsx` | 改為 `within(dialog)` 限定範圍 |
 | E5 | 變異驗證時第二次變異沒生效：兩次變異都少 1 個位元組且在同一秒內，Python 沿用了舊的 `.pyc` | 結果與預期不符 | 清快取、設 `PYTHONDONTWRITEBYTECODE=1` 後重做，四種變異全部被抓到 |
 
 ## 檢測結果

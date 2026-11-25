@@ -4,7 +4,7 @@
  * 以 Mock 層當後端（行為比照真後端，見 mock.ts），渲染真實的 ResultPage。**不載入 M04**（editing）：
  * M05 對 M04 只有軟依賴，所以這裡看到的是基線的唯讀區塊；鎖定與保留的資料行為在 regenerate.mock.test.ts 與後端測試。
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerBaseline } from "../../baseline";
@@ -38,7 +38,9 @@ function serve(override?: (method: string, url: string) => Response | null) {
 }
 const live = () => liveMockMeeting("demo-done")!;
 const posts = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/regenerate"));
-const openDialog = async () => {
+/** 渲染結果頁（先改好 Mock 資料再呼叫）、聚焦「重新產生」按鈕並點開對話框。 */
+const openDialog = async (readOnly = false) => {
+  open(readOnly);
   const btn = await screen.findByRole("button", { name: "重新產生" });
   btn.focus();
   fireEvent.click(btn);
@@ -97,7 +99,7 @@ describe("確認對話框", () => {
     expect(dialog.textContent).toContain("你修改過的待辦與決議");
     expect(dialog.textContent).toContain("手動新增");
     expect(dialog.textContent).toContain("已勾選完成的待辦");
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(within(dialog).queryByRole("checkbox")).toBeNull();          // 只查對話框內：背後的頁面有待辦的「標記完成」checkbox
     expect(document.activeElement).toBe(dialog);                        // 焦點移進對話框
   });
 
@@ -133,7 +135,7 @@ describe("確認對話框", () => {
   it("有人工摘要：顯示「一併重寫」（預設不勾，附警告）；勾選後送出 rewrite_summary=true", async () => {
     Object.assign(live().summary!, { edited_by_user: true });
     const { dialog } = await openDialog();
-    const box = screen.getByRole("checkbox", { name: /一併重寫摘要與重點/ }) as HTMLInputElement;
+    const box = within(dialog).getByRole("checkbox", { name: /一併重寫摘要與重點/ }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     expect(dialog.textContent).toContain("會被新的內容覆蓋");
     fireEvent.click(box);

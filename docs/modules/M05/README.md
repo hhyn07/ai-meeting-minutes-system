@@ -102,7 +102,7 @@ POST /api/meetings/{id}/regenerate  body {rewrite_summary?: bool = false}
 | 項目 | 風險與最可能出錯的位置 |
 |---|---|
 | 真實 FastAPI／pydantic 下的整個後端測試套件，包含 `test_regenerate.py` 的 23 項 API 測試 | `Body(default=None)` 搭配 `Any` 在缺 body 時的行為；`BackgroundTasks` 在 TestClient 的執行時機（測試已用輪詢 `settle()` 不依賴同步） |
-| `Regenerate.test.tsx`（15 項）、整個 vitest 套件 | 焦點管理與 `fireEvent` 的互動、假計時器與輪詢（`shouldAdvanceTime` + `advanceTimersByTimeAsync`） |
+| `Regenerate.test.tsx`（15 項）、整個 vitest 套件 | 第一次 CI 有 10 項失敗（測試輔助函式漏了 render，已修正，見 PR1 E6、E7），修正版本**仍未在本機執行**。其餘風險：焦點管理、假計時器與輪詢（`shouldAdvanceTime` + `advanceTimersByTimeAsync`） |
 | ESLint、`npm run build`、全專案 `tsc`、`test:zero-mod` | `react-hooks` 規則、React 元件的型別 |
 | 真瀏覽器 E2E、真 Gemini、合併門檻 0.6 的實測校正 | 門檻是初始值，沒有任何真實會議資料驗證過 |
 | 多程序／多工作者部署 | 背景任務是行程內的；`BEGIN IMMEDIATE` 保證資料庫層的互斥，但重啟修復假設單一服務行程 |
