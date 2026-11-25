@@ -4,6 +4,7 @@ import sqlite3
 from typing import Any
 
 from .core import connect, now_iso
+from .regenerate import INTERRUPTED_MESSAGE
 from .transcript import _insert_segments
 
 _BOOL_COLS = ("keep_audio", "want_summary", "has_timestamps", "transcript_complete", "is_demo")
@@ -158,14 +159,27 @@ def fail_meeting(meeting_id: str, stage: str, message: str) -> None:
 
 
 def repair_interrupted() -> int:
-    """服務啟動時，把被中斷的會議改為 failed，使用者可按重試（已寫入的逐字稿保留）。"""
+    """服務啟動時修復被中斷的背景任務，回傳修復的會議數（R-1，規格書 §5.7）。
+
+    1. **重新生成被中斷**（summarizing 且已有摘要列，K7）：改回 done，error_message 說明原因，
+       既有內容（含人工修改）完全不動，**不得**設為 failed——failed 的「重試」曾經會清掉人工內容。
+    2. 其餘（排隊、轉寫中、第一次摘要中）：改為 failed，使用者可按重試（已寫入的逐字稿保留）。
+    兩步在同一個交易內，所以不會有一半修好的狀態。
+    """
     msg = "服務重啟，處理已中斷，請按重試"
+    now = now_iso()
     with connect() as c:
-        cur = c.execute(
+        c.execute("BEGIN IMMEDIATE")
+        restored = c.execute(
+            "UPDATE meetings SET status='done', failed_stage=NULL, error_message=?, updated_at=?"
+            " WHERE status='summarizing' AND EXISTS (SELECT 1 FROM summaries s WHERE s.meeting_id = meetings.id)",
+            (INTERRUPTED_MESSAGE, now),
+        ).rowcount
+        failed = c.execute(
             "UPDATE meetings SET status='failed',"
             " failed_stage=CASE WHEN status='summarizing' OR transcript_complete=1"
             " OR input_type='transcript' THEN 'summarizing' ELSE 'transcribing' END,"
             " error_message=?, updated_at=? WHERE status IN ('queued','transcribing','summarizing')",
-            (msg, now_iso()),
-        )
-        return cur.rowcount
+            (msg, now),
+        ).rowcount
+        return restored + failed

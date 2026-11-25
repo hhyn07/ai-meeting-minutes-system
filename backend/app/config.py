@@ -28,6 +28,16 @@ def _bool(name: str, default: bool = False) -> bool:
 
 VERSION = "0.3"
 
+
+def _unit_float(name: str, default: float) -> float:
+    """0～1 的小數；沒設定、不是數字或超出範圍都用預設值（避免打錯字讓合併行為悄悄變怪）。"""
+    raw = os.getenv(name, "").strip()
+    try:
+        v = float(raw) if raw else default
+    except ValueError:
+        return default
+    return v if 0.0 <= v <= 1.0 else default
+
 # ---------- 開發開關 ----------
 # FAKE_LLM=true：語音轉文字與摘要都不呼叫 Gemini，改回傳 app/samples/ 的固定內容，
 # 不需要金鑰就能走完「音檔／逐字稿 → 逐字稿 → 摘要」。只供開發與示範（規格書 v1.1 §3.2）。
@@ -60,6 +70,10 @@ DATA_DIR: Path = Path(os.getenv("DATA_DIR", "").strip() or "/data")
 # 上傳接受的副檔名（錄音額外接受 webm、ogg、mp4；前端檔案選擇器只開放 mp3、m4a、wav）
 ALLOWED_EXTENSIONS = {".mp3", ".m4a", ".wav", ".webm", ".ogg", ".mp4"}
 TRANSCRIPT_EXTENSIONS = {".txt", ".srt", ".vtt"}
+
+# M05 重新生成合併：新項目與舊項目視為「同一項」的相似度門檻（規格書 §5.7，初始 0.6，**未經驗證，待校正**）。
+# 來源句編號相差上限固定為 2（services/merge.MAX_SOURCE_GAP），不開放設定。
+MERGE_SIM_THRESHOLD: float = _unit_float("MERGE_SIM_THRESHOLD", 0.6)
 
 MAX_TITLE_LEN = 100
 MAX_PARTICIPANTS = 20

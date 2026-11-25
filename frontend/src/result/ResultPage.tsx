@@ -97,7 +97,7 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
 
   // 第一次載入時決定預設分頁：已完成看摘要，處理中先看逐字稿（之後不再自動切換，避免打斷閱讀）
   useEffect(() => {
-    if (meeting && tab === null) setTab(meeting.status === "done" ? "summary" : "transcript");
+    if (meeting && tab === null) setTab(meeting.status === "done" || (meeting.status === "summarizing" && meeting.summary) ? "summary" : "transcript");
   }, [meeting, tab]);
 
   // 標亮的句子捲到畫面中央（點來源、深層連結 ?seg=）；逐字稿第一次出現時也要捲
@@ -211,7 +211,7 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
 
         <div role="tablist" className="flex gap-1 border-b">
           {tabBtn("transcript", "逐字稿", m.transcript.length > 0 ? `${m.transcript.length} 句` : undefined)}
-          {tabBtn("summary", "摘要與待辦", m.status === "done" ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
+          {tabBtn("summary", "摘要與待辦", m.status === "done" || (m.status === "summarizing" && m.summary) ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
         </div>
 
         {ctx.tab === "transcript" ? <TranscriptTab /> : <SummaryTab />}
