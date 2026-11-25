@@ -11,7 +11,8 @@ import shutil
 from pathlib import Path
 
 from .. import config, db
-from . import audio, gemini, llm, postprocess, stt
+from ..db import regenerate as regen_store
+from . import audio, gemini, llm, postprocess, regenerate, stt
 
 log = logging.getLogger(__name__)
 
@@ -130,6 +131,12 @@ def run_meeting(meeting_id: str) -> None:
         if meeting is None:
             return
         needs_stt = not meeting["transcript_complete"]
+        if not needs_stt and meeting["want_summary"] and regen_store.has_summary(meeting_id):
+            # 已有摘要（例：舊版把「重新產生被中斷」標成 failed，使用者按了重試）：走重新生成的合併，
+            # 不得用第一次生成的路徑覆蓋——那會把人工內容整批清掉（R-1）。失敗時回到 done、資料不動（K7）。
+            db.set_status(meeting_id, "summarizing", clear_error=True)
+            regenerate.run_regeneration(meeting_id)
+            return
         # 啟動前先檢查金鑰：避免轉寫了數分鐘才在摘要階段發現沒設定
         if needs_stt:
             _check_key("transcribing")
@@ -157,10 +164,12 @@ def run_meeting(meeting_id: str) -> None:
 
 
 def prepare_retry(meeting: dict) -> None:
-    """清掉舊摘要並把狀態設回 queued，呼叫端再啟動 run_meeting。
+    """把狀態設回 queued，呼叫端再啟動 run_meeting。
 
     逐字稿一律保留：已完整就只重跑摘要；轉寫中斷則從中斷的那一段接續。
+    **已有摘要列時不得清除摘要、待辦、決議（R-1）**：其中可能有人工內容；run_meeting 看到已有摘要會走合併。
     """
     mid = meeting["id"]
-    db.clear_summary(mid)
+    if not regen_store.has_summary(mid):
+        db.clear_summary(mid)         # 沒有摘要列＝沒有人工內容，只是清掉殘留
     db.set_status(mid, "queued", clear_error=True)

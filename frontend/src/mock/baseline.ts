@@ -16,6 +16,11 @@ export function resetMockData(): void {
   seq = 0;
 }
 
+/** 記憶體中「活的」會議物件（不經 GET 處理器，所以不受其他模組 Mock 包裝成複本的影響）。找不到回傳 undefined。 */
+export function liveMockMeeting(id: string): Meeting | undefined {
+  return db.get(id);
+}
+
 function need(id: string): Meeting {
   const m = db.get(id);
   if (!m) throw new MockError(404, "NOT_FOUND", "找不到這場會議");

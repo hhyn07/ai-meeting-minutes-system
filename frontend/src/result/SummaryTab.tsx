@@ -25,7 +25,9 @@ export default function SummaryTab() {
       </Section>
     );
   }
-  if (m.status !== "done") {
+  // M05：重新生成中（summarizing 且已有摘要）仍顯示既有內容（O-4）；編輯元件只在 done 時覆蓋基線，所以這裡是唯讀版
+  const regenerating = m.status === "summarizing" && m.summary != null;
+  if (m.status !== "done" && !regenerating) {
     return (
       <Section title="摘要與待辦">
         <p className="text-sm text-slate-600" aria-live="polite">

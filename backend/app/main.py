@@ -15,9 +15,9 @@ log = logging.getLogger("app")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init_db()                      # 套用資料庫遷移（P0 的舊資料庫會自動升級並保留資料）
-    fixed = db.repair_interrupted()   # 重啟會中斷背景任務：改為 failed，使用者可按重試
+    fixed = db.repair_interrupted()   # 重啟會中斷背景任務：重新產生中斷→回到 done（內容不動）；其餘→failed 可重試
     if fixed:
-        log.warning("啟動時將 %d 場被中斷的會議標記為 failed", fixed)
+        log.warning("啟動時修復了 %d 場被中斷的會議（重新產生中斷的回到 done，其餘標記為 failed）", fixed)
     removed = maintenance.cleanup_orphans()
     if removed:
         log.info("已清除 %d 個殘留檔案", removed)

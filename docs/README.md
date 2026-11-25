@@ -60,8 +60,13 @@ docs/
       README.md            範圍、API、決定、契約變更、驗證證據（含沒執行的項目）、交接
       PR1-editing.md       PR 1：做了什麼、測試中找到的缺陷與處理、檢測結果、code review
       issues.md            待解決問題與改善紀錄
+    M05/                   重新生成與合併（另一位同學）
+      README.md            範圍、流程、合併規則、API、決定、驗證證據（含沒執行的項目）、交接
+      PR1-regenerate.md    PR 1：做了什麼、測試中找到的問題與處理、code review
+      issues.md            待解決問題與改善紀錄
   changes/                 契約變更紀錄（規格書 §8.3：動到共用檔必須寫在這裡）
     2026-11-23-m04-item-fields-and-patch.md
+    2026-11-24-m05-regeneration-seams.md
 ```
 
 前端模組的寫法另見 [`frontend/src/modules/README.md`](../frontend/src/modules/README.md)。

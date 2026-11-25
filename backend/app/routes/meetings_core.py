@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, Query, Request, Uplo
 from fastapi.concurrency import run_in_threadpool
 
 from .. import config, db, deps, hooks
+from ..db import regenerate as regen_store
 from ..errors import AppError
 from ..schemas import MeetingCreated, MeetingList, MeetingOut
 from ..services import audio, pipeline, transcript_import
@@ -159,7 +160,8 @@ def get_meeting(meeting_id: str):
     meeting = require_meeting(meeting_id)
     path = meeting.pop("audio_path", "")
     meeting["audio_available"] = bool(path) and Path(path).exists()
-    if meeting["status"] == "done":
+    # 重新生成期間（summarizing 且已有摘要列，K7）仍回傳既有結果，畫面上的內容不會消失（O-4，M05）
+    if meeting["status"] == "done" or (meeting["status"] == "summarizing" and regen_store.has_summary(meeting_id)):
         meeting.update(db.get_result(meeting_id))
     else:
         # 逐字稿先於摘要輸出：轉寫進行中、摘要中、失敗、僅轉寫完成時都帶出已有的逐字稿
