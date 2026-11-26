@@ -43,6 +43,10 @@ def _unit_float(name: str, default: float) -> float:
 # 不需要金鑰就能走完「音檔／逐字稿 → 逐字稿 → 摘要」。只供開發與示範（規格書 v1.1 §3.2）。
 FAKE_LLM: bool = _bool("FAKE_LLM")
 
+# DEMO_MODE=true：列表空狀態與新增頁出現「載入示範會議」，POST /api/demo 才可用（M06，規格書 §5.8）。
+# 程式預設 false（正式環境不開放）；.env.example 預設 true（本機試用）。示範會議不呼叫 Gemini、不需要金鑰。
+DEMO_MODE: bool = _bool("DEMO_MODE")
+
 # ---------- Gemini（語音轉文字與摘要都走 Gemini API） ----------
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
 # 摘要、待辦、決議用的模型
