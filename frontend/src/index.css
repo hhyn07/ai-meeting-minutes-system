@@ -6,17 +6,18 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 6rem;
   }
   body {
     @apply bg-canvas font-sans text-[15px] leading-6 text-ink antialiased;
   }
   :focus-visible {
-    outline: 2px solid theme("colors.steel.600");
+    outline: 2px solid theme("colors.primary.DEFAULT");
     outline-offset: 2px;
   }
   ::selection {
-    background: theme("colors.steel.200");
+    background: theme("colors.marker.DEFAULT");
+    color: theme("colors.ink.DEFAULT");
   }
   /* 尊重「減少動態效果」：關閉所有動畫與平滑捲動 */
   @media (prefers-reduced-motion: reduce) {
@@ -29,17 +30,30 @@
   }
 }
 
-/* ---------- Components（UI 重構設計系統） ---------- */
+/* ---------- Components ---------- */
 @layer components {
-  /* Buttons：primary 每個畫面最多一個；secondary 為一般操作；ghost 為低權重；danger 為破壞性操作 */
+  /* 頁面標題：Bricolage 的粗體＋緊字距。中文走 Noto Sans TC 900。 */
+  .page-title {
+    @apply font-display text-[clamp(2rem,5.2vw,3.1rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-ink;
+  }
+  /* 螢光筆底線：標題與「重點」共用的記號語言（黃＝請看這裡） */
+  .marked {
+    @apply w-fit;
+    background-image: linear-gradient(transparent 62%, theme("colors.marker.DEFAULT") 62%, theme("colors.marker.DEFAULT") 92%, transparent 92%);
+  }
+
+  /* Buttons：primary 每個畫面最多一個，帶「壓下去」的硬陰影；其餘保持平面 */
   .btn {
-    @apply inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-3.5;
+    @apply inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border-[1.5px] border-transparent px-4 text-sm font-semibold transition-[transform,box-shadow,background-color,border-color] disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-3.5;
   }
   .btn-primary {
-    @apply btn border-primary bg-primary text-white hover:bg-primary-hover disabled:hover:bg-primary;
+    @apply btn border-ink bg-primary text-white shadow-press hover:-translate-x-px hover:-translate-y-px hover:bg-primary-hover hover:shadow-press-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none disabled:hover:bg-primary;
+  }
+  .btn-marker {
+    @apply btn border-ink bg-marker text-ink shadow-press hover:-translate-x-px hover:-translate-y-px hover:shadow-press-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
   }
   .btn-secondary {
-    @apply btn border-line-strong bg-white text-ink hover:bg-steel-50 disabled:hover:bg-white;
+    @apply btn border-line-strong bg-white text-ink hover:border-ink disabled:hover:border-line-strong;
   }
   .btn-ghost {
     @apply btn text-ink-soft hover:bg-steel-100 hover:text-ink disabled:hover:bg-transparent;
@@ -51,18 +65,29 @@
     @apply h-8 gap-1 px-2.5 text-[13px] sm:h-8 sm:px-2.5;
   }
   .btn-icon {
-    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-steel-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-steel-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+  }
+
+  /* 分段切換（分頁用）：選中的一格塗滿群青 */
+  .seg {
+    @apply flex w-full gap-1 rounded-xl border-[1.5px] border-line-strong bg-white p-1 sm:inline-flex sm:w-auto;
+  }
+  .seg-item {
+    @apply flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-steel-50 hover:text-ink sm:flex-none;
+  }
+  .seg-item[aria-selected="true"] {
+    @apply bg-primary text-white hover:bg-primary hover:text-white;
   }
 
   /* Inputs */
   .field {
-    @apply w-full rounded-md border border-line-strong bg-white px-3 py-2 text-[15px] text-ink transition-colors placeholder:text-ink-faint hover:border-steel-400 focus:border-steel-600 focus:outline-none focus:ring-2 focus:ring-steel-600/20 disabled:bg-canvas disabled:text-ink-soft aria-[invalid=true]:border-bad-dot;
+    @apply w-full rounded-lg border-[1.5px] border-line-strong bg-white px-3 py-2 text-[15px] text-ink transition-colors placeholder:text-ink-faint hover:border-steel-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-canvas disabled:text-ink-soft aria-[invalid=true]:border-bad-dot;
   }
   .field-sm {
     @apply px-2.5 py-1.5 text-sm;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-medium text-ink;
+    @apply mb-1.5 block text-[13px] font-semibold text-ink;
   }
   .hint {
     @apply text-xs leading-5 text-ink-soft;
@@ -70,7 +95,7 @@
 
   /* Checkbox：原生 input（保留鍵盤與螢幕閱讀器行為），只換外觀 */
   .check {
-    @apply inline-grid h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none place-content-center rounded-[4px] border-[1.5px] border-line-strong bg-white bg-center bg-no-repeat transition-colors hover:border-steel-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-grid h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none place-content-center rounded-[5px] border-[1.5px] border-line-strong bg-white bg-center bg-no-repeat transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50;
     background-size: 72%;
   }
   .check:checked {
@@ -78,21 +103,27 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
   }
 
-  /* Badges（狀態、標記）：圓角矩形＋小圓點，色彩一律低飽和 */
+  /* Badges（狀態、標記） */
   .badge {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium leading-5;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5;
   }
-  .badge-neutral { @apply badge border-line bg-canvas text-ink-soft; }
+  .badge-neutral { @apply badge border-line bg-white text-ink-soft; }
   .badge-ok { @apply badge border-ok-border bg-ok-bg text-ok-text; }
   .badge-warn { @apply badge border-warn-border bg-warn-bg text-warn-text; }
   .badge-bad { @apply badge border-bad-border bg-bad-bg text-bad-text; }
   .badge-proc { @apply badge border-proc-border bg-proc-bg text-proc-text; }
 
-  /* 來源標籤：可跳轉（chip）與未確認（flag） */
+  /* 來源標籤：可跳轉（chip）與未確認（flag）。chip 像貼在句子旁的時間標籤 */
   .source-chip {
-    @apply inline-flex items-center rounded border border-steel-200 bg-steel-50 px-1.5 py-px align-baseline text-xs font-medium tabular-nums text-steel-700 transition-colors hover:border-steel-400 hover:bg-steel-100;
+    @apply inline-flex items-center rounded-md border border-steel-200 bg-steel-50 px-1.5 py-px align-baseline text-xs font-semibold tabular-nums text-steel-700 transition-colors hover:border-primary hover:bg-marker hover:text-ink;
   }
   .source-flag {
-    @apply inline-flex items-center gap-1 rounded border border-dashed border-warn-border bg-warn-bg px-1.5 py-px align-baseline text-xs font-medium text-warn-text;
+    @apply inline-flex items-center gap-1 rounded-md border border-dashed border-warn-dot bg-warn-bg px-1.5 py-px align-baseline text-xs font-semibold text-warn-text;
+  }
+
+  /* 聲波條（外殼頂部）：高度由行內 style 的 --h 決定，進場由下往上長出 */
+  .wave-bar {
+    @apply w-[3px] origin-bottom rounded-full bg-white/20 animate-wave;
+    height: calc(var(--h) * 1%);
   }
 }

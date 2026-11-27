@@ -176,7 +176,7 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
         <span className="sr-only">載入中…</span>
         <div className="h-7 w-1/3 animate-softpulse rounded bg-steel-100" />
         <div className="h-4 w-1/2 animate-softpulse rounded bg-steel-50" />
-        <div className="h-64 animate-softpulse rounded-lg bg-white" />
+        <div className="h-64 animate-softpulse rounded-2xl bg-white" />
       </div>
     );
   }
@@ -184,9 +184,8 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
   const m = meeting;
   const slotProps = { meeting: m };
   const tabBtn = (k: ResultTab, label: string, badge?: string) => (
-    <button type="button" role="tab" aria-selected={ctx.tab === k} onClick={() => setTab(k)}
-      className={`-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 px-1 pb-3 pt-2 text-sm font-medium transition-colors sm:flex-none sm:justify-start ${ctx.tab === k ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
-      {label}{badge && <span className="rounded-full bg-steel-100 px-2 py-0.5 text-xs font-normal text-ink-soft">{badge}</span>}
+    <button type="button" role="tab" aria-selected={ctx.tab === k} onClick={() => setTab(k)} className="seg-item">
+      {label}{badge && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ctx.tab === k ? "bg-white/20 text-white" : "bg-steel-100 text-ink-soft"}`}>{badge}</span>}
     </button>
   );
 
@@ -195,18 +194,18 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
       <div className="space-y-6">
         <header className="space-y-4">
           {!readOnly && (
-            <Link to="/" className="inline-flex items-center gap-0.5 text-[13px] font-medium text-ink-soft hover:text-ink">
+            <Link to="/" className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-ink-soft hover:text-primary">
               <IconChevronLeft />返回列表
             </Link>
           )}
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="min-w-0 flex-1 basis-[20rem]">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 className="break-words text-[26px] font-semibold leading-tight tracking-tight">{m.title}</h1>
+                <h1 className="page-title break-words !text-[clamp(1.75rem,4.2vw,2.6rem)]">{m.title}</h1>
                 <StatusBadge status={m.status} />
                 {m.is_demo && <span className="badge-neutral">示範會議</span>}
               </div>
-              <p className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-soft">
+              <p className="mt-3.5 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-soft">
                 <span>日期　<span className="text-ink">{m.meeting_date}</span></span>
                 <span>參與者　<span className="text-ink">{m.participants.length ? m.participants.join("、") : "未填"}</span></span>
               </p>
@@ -234,7 +233,7 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
           <Slot name="result.banner" props={slotProps} />
         </div>
 
-        <div role="tablist" className="flex gap-8 border-b">
+        <div role="tablist" className="seg">
           {tabBtn("transcript", "逐字稿", m.transcript.length > 0 ? `${m.transcript.length} 句` : undefined)}
           {tabBtn("summary", "摘要與待辦", m.status === "done" || (m.status === "summarizing" && m.summary) ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
         </div>

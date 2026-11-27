@@ -17,7 +17,7 @@ export default function ConfirmDialog({ title, description, confirmLabel, tone =
   const id = useId();
   return (
     <Modal labelledBy={`${id}-t`} describedBy={`${id}-d`} onClose={onClose}>
-      <h2 id={`${id}-t`} className="text-lg font-semibold tracking-tight">{title}</h2>
+      <h2 id={`${id}-t`} className="font-display text-xl font-extrabold tracking-tight">{title}</h2>
       <p id={`${id}-d`} className="mt-2 text-sm leading-6 text-ink-soft">{description}</p>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} className="btn-secondary">取消</button>

@@ -20,8 +20,8 @@ const LOAD_FAILED = "音檔載入失敗，可能已被刪除或伺服器暫時�
 const AUTOPLAY_BLOCKED = "瀏覽器阻擋了自動播放，請按播放鍵。";
 
 // 注意：播放鈕的 class 不可含 "hidden"（AudioPlayer.test 以此確認手機版仍看得到它）
-const skipBtn = "btn-icon h-9 w-9 rounded-full";
-const playBtn = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover";
+const skipBtn = "btn-icon h-9 w-9 rounded-full !text-white/75 hover:!bg-white/15 hover:!text-white";
+const playBtn = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-marker text-ink transition-transform hover:scale-105 active:scale-95";
 
 export default function AudioPlayer({ meeting }: MeetingProps) {
   const { setCurrentSec, setSeeker } = useResult();
@@ -120,7 +120,7 @@ export default function AudioPlayer({ meeting }: MeetingProps) {
 
   return (
     <div role="region" aria-label="音檔播放器"
-      className="sticky top-0 z-20 rounded-lg border bg-white px-3 py-2.5 shadow-raised sm:px-4">
+      className="sticky top-3 z-20 rounded-2xl border-[1.5px] border-ink bg-ink px-3 py-2.5 text-white shadow-pop sm:px-4">
       <audio
         ref={audioRef}
         src={audioUrl(meeting.id)}
@@ -153,9 +153,9 @@ export default function AudioPlayer({ meeting }: MeetingProps) {
         </button>
         <button type="button" className={`${skipBtn} hidden sm:inline-flex`} aria-label={`快轉 ${SKIP_SEC} 秒`} title={`快轉 ${SKIP_SEC} 秒`}
           onClick={() => moveTo(pos + SKIP_SEC)}><IconSkipForward className="h-[18px] w-[18px]" /></button>
-        <span className="w-[5.75rem] shrink-0 text-center text-xs tabular-nums text-ink-soft" aria-hidden="true">{timeText}</span>
+        <span className="w-[5.75rem] shrink-0 text-center text-xs font-semibold tabular-nums text-white/75" aria-hidden="true">{timeText}</span>
         <input type="range" aria-label="播放進度" aria-valuetext={`${fmtTs(pos)}，共 ${fmtTs(dur)}`}
-          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary" min={0} max={dur > 0 ? dur : 0} step={0.1}
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-marker" min={0} max={dur > 0 ? dur : 0} step={0.1}
           value={Math.min(pos, dur > 0 ? dur : 0)} disabled={!(dur > 0)}
           onChange={(e) => moveTo(Number(e.target.value))} />
         <select aria-label="播放速度" value={rate} onChange={(e) => setRate(Number(e.target.value))}
@@ -164,7 +164,7 @@ export default function AudioPlayer({ meeting }: MeetingProps) {
         </select>
       </div>
       {message && (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-bad-text" role="alert">
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-marker" role="alert">
           {message}
           {message === LOAD_FAILED && (
             <button type="button" className="underline"

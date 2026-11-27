@@ -45,11 +45,11 @@ export default function Modal({ labelledBy, describedBy, onClose, children }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/45 sm:items-center sm:p-4"
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/60 sm:items-center sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy}
         tabIndex={-1} onKeyDown={onKeyDown}
-        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-xl bg-white p-6 shadow-pop outline-none sm:rounded-xl">
+        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border-[1.5px] border-ink bg-white p-6 shadow-pop outline-none sm:rounded-2xl">
         {children}
       </div>
     </div>

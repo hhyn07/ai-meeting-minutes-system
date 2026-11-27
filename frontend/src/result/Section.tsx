@@ -18,9 +18,9 @@ interface Props {
  */
 export default function Section({ title, description, meta, hideTitle = false, children }: Props) {
   return (
-    <section className="border-t py-8 first:border-t-0 first:pt-0 last:pb-0">
+    <section className="border-t border-line py-9 first:border-t-0 first:pt-0 last:pb-0">
       <div className={hideTitle ? "sr-only" : "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"}>
-        <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
+        <h2 className="marked font-display text-xl font-extrabold tracking-tight text-ink">{title}</h2>
         {meta && <span className="text-[13px] tabular-nums text-ink-soft">{meta}</span>}
       </div>
       {description && !hideTitle && <p className="mt-1 text-[13px] text-ink-soft">{description}</p>}
@@ -31,5 +31,5 @@ export default function Section({ title, description, meta, hideTitle = false, c
 
 /** 文件「紙面」：摘要與逐字稿分頁共用的白色外框。 */
 export function Paper({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border bg-white px-5 py-7 shadow-raised sm:px-10 sm:py-9">{children}</div>;
+  return <div className="rounded-2xl border border-line-strong bg-white px-5 py-7 shadow-raised sm:px-10 sm:py-10">{children}</div>;
 }

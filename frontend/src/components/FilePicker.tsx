@@ -11,11 +11,11 @@ export function DropZone({ accept, onFile, title, hint }: {
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files?.[0] ?? null); }}
-      className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed px-6 py-10 text-center transition-colors focus-within:border-steel-600 focus-within:ring-2 focus-within:ring-steel-600/20 ${over ? "border-steel-600 bg-steel-50" : "border-line-strong bg-white hover:border-steel-400 hover:bg-steel-50/60"}`}>
+      className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-[1.5px] border-dashed px-6 py-12 text-center transition-colors focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15 ${over ? "border-primary bg-marker-soft" : "border-line-strong bg-white hover:border-primary hover:bg-steel-50"}`}>
       <input type="file" accept={accept} className="sr-only"
         onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-      <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-steel-100 text-steel-700"><IconUpload className="h-5 w-5" /></span>
-      <span className="text-[15px] font-medium text-ink">{title}</span>
+      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-marker text-ink"><IconUpload className="h-5 w-5" /></span>
+      <span className="font-display text-lg font-extrabold text-ink">{title}</span>
       <span className="text-[13px] text-ink-soft">或 <span className="font-medium text-steel-700 underline underline-offset-2">選擇檔案</span></span>
       <span className="mt-2 text-xs text-ink-soft">{hint}</span>
     </label>
@@ -29,8 +29,8 @@ export function FileCard({ file, extra, onReplace, onRemove, accept }: {
   const input = useRef<HTMLInputElement>(null);
   const size = file.size >= 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-white px-4 py-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-steel-100 text-steel-700"><IconFile className="h-5 w-5" /></span>
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line-strong bg-white px-4 py-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-marker text-ink"><IconFile className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-ink">{file.name}</p>
         <p className="text-[13px] tabular-nums text-ink-soft">已選擇　{size}{extra}</p>

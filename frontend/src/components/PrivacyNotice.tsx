@@ -6,7 +6,7 @@ import { IconShield } from "./icons";
  */
 export default function PrivacyNotice({ audio }: { audio: boolean }) {
   return (
-    <div role="note" className="rounded-lg border bg-steel-50/70 px-4 py-4 sm:px-5">
+    <div role="note" className="rounded-xl border border-steel-200 bg-steel-50 px-4 py-4 sm:px-5">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
         <IconShield className="h-[18px] w-[18px] shrink-0 text-steel-600" />資料處理與隱私
       </p>

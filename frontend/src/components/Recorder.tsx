@@ -137,8 +137,8 @@ export default function Recorder({ onChange }: Props) {
   const mb = info ? (info.size / 1024 / 1024).toFixed(1) : null;
 
   return (
-    <div className="rounded-lg border bg-white px-5 py-8 text-center">
-      <div role="timer" aria-label="錄音時間" className="text-5xl font-light tabular-nums tracking-tight text-ink">{fmtTs(elapsed)}</div>
+    <div className="rounded-2xl border border-line-strong bg-white px-5 py-9 text-center">
+      <div role="timer" aria-label="錄音時間" className="font-display text-6xl font-extrabold tabular-nums tracking-tight text-ink">{fmtTs(elapsed)}</div>
 
       {/* 狀態列：固定高度，錄音中／完成切換時版面不跳動 */}
       <div className="mt-2 flex h-6 items-center justify-center gap-2 text-sm">

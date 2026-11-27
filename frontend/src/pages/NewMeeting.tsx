@@ -123,10 +123,10 @@ export default function NewMeeting() {
   const missingHint = tab === "upload" ? "請先選擇音檔" : tab === "record" ? "請先完成錄音" : "請貼上逐字稿或選擇逐字稿檔案";
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-4xl space-y-8">
+    <form onSubmit={onSubmit} className="mx-auto max-w-4xl space-y-10">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-tight">新增會議記錄</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
+        <h1 className="page-title">新增會議記錄</h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
       </div>
 
       {!llmConfigured && needsKey && (
@@ -137,10 +137,10 @@ export default function NewMeeting() {
       )}
 
       <FormSection title="會議內容" desc="選擇要處理的來源。音檔支援拖放。">
-        <div role="tablist" aria-label="輸入方式" className="mb-5 flex gap-6 border-b">
+        <div role="tablist" aria-label="輸入方式" className="seg mb-5">
           {tabs.map(([k, label, Icon]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setFileError(null); }}
-              className={`-mb-px flex items-center gap-2 border-b-2 pb-3 pt-1 text-sm font-medium transition-colors ${tab === k ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
+              className="seg-item">
               <Icon className="h-4 w-4" />{label}
             </button>
           ))}
@@ -229,9 +229,9 @@ export default function NewMeeting() {
 /** 表單區塊：桌面左欄放標題與說明，右欄放欄位；手機上下堆疊。區塊之間以細線分隔。 */
 function FormSection({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 border-t pt-8 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <section className="grid gap-x-10 gap-y-4 border-t-[1.5px] border-line-strong pt-9 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]">
       <div>
-        <h2 className="text-[15px] font-semibold">{title}</h2>
+        <h2 className="marked font-display text-lg font-extrabold tracking-tight">{title}</h2>
         {desc && <p className="mt-1 text-[13px] leading-5 text-ink-soft">{desc}</p>}
       </div>
       <div className="min-w-0">{children}</div>

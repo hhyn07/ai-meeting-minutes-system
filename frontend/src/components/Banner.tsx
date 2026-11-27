@@ -26,7 +26,7 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
 export default function Banner({ tone = "info", title, actions, children, className = "", ...rest }: Props) {
   const t = TONE[tone];
   return (
-    <div {...rest} className={`flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border px-4 py-3 text-sm leading-6 ${t.box} ${className}`}>
+    <div {...rest} className={`flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border px-4 py-3 text-sm leading-6 ${t.box} ${className}`}>
       <t.Icon className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${t.icon}`} />
       <div className="min-w-[12rem] flex-1">
         {title && <p className="font-semibold">{title}</p>}

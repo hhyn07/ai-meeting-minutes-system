@@ -41,13 +41,13 @@ export const IconPlay = make(<path d="M7 4.8v10.4a.6.6 0 00.9.5l8.2-5.2a.6.6 0 0
 export const IconPause = make(<><rect x="5.5" y="4.5" width="3.2" height="11" rx=".8" /><rect x="11.3" y="4.5" width="3.2" height="11" rx=".8" /></>, true);
 export const IconStop = make(<rect x="5" y="5" width="10" height="10" rx="1.6" />, true);
 
-/** 品牌標誌：深藍圓角方塊＋聲波與文字行（會議錄音 → 文件）。 */
+/** 品牌標誌：螢光筆黃的方塊，左邊是聲波、右邊是文字行（錄音 → 文件）。 */
 export function BrandMark({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false" className={className}>
-      <rect width="28" height="28" rx="7" fill="#24364B" />
-      <path d="M8 11.5v5M11.5 8.5v11M15 10.5v7" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-      <path d="M19 11h2.5M19 14h2.5M19 17h2.5" stroke="#fff" strokeOpacity=".65" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <rect width="28" height="28" rx="8" fill="#FFD42E" />
+      <path d="M7.5 11.5v5M11 8v12M14.5 10.5v7" stroke="#15133A" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <path d="M18.5 10.5h3M18.5 14h3M18.5 17.5h3" stroke="#15133A" strokeOpacity=".7" strokeWidth="1.8" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
