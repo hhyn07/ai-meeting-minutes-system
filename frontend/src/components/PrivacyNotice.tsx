@@ -6,11 +6,11 @@ import { IconShield } from "./icons";
  */
 export default function PrivacyNotice({ audio }: { audio: boolean }) {
   return (
-    <div role="note" className="rounded-xl border border-steel-200 bg-steel-50 px-4 py-3">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+    <div role="note" className="border-t-[3px] border-ink pt-2.5">
+      <p className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight text-ink">
         <IconShield className="h-[18px] w-[18px] shrink-0 text-steel-600" />資料處理與隱私
       </p>
-      <ul className="mt-2.5 space-y-1.5 pl-[26px] text-sm leading-5 text-ink-soft [&>li]:list-disc">
+      <ul className="mt-2 space-y-1 pl-[26px] text-sm leading-5 text-ink-soft [&>li]:list-disc">
         {audio ? (
           <>
             <li>音檔會送到 Google Gemini API 轉成逐字稿；音檔只在請求期間傳送，本系統不會在 Google 端保存檔案。</li>

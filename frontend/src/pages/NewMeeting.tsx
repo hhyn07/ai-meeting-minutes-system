@@ -180,7 +180,7 @@ export default function NewMeeting() {
       </FormSection>
 
       </div>
-      <div className="space-y-5">
+      <div>
       <FormSection title="會議資訊" desc="標題預設取自檔名；日期預設為今天。">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -198,35 +198,40 @@ export default function NewMeeting() {
         </div>
       </FormSection>
 
+      </div>
+      </div>
+
+      {/* 處理選項與隱私說明平攤在下方：選項在左、隱私在右，兩者並排 */}
+      <div className="grid items-start gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <FormSection title="處理選項">
-        <div className="space-y-3">
+        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <label className="flex items-start gap-3">
             <input type="checkbox" className="check mt-0.5" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} />
-            <span className="text-sm font-medium">逐字稿完成後自動產生摘要、待辦與決議
+            <span className="text-[15px] font-semibold">逐字稿完成後自動產生摘要、待辦與決議
               <span className="hint mt-0.5 block font-normal">取消勾選則只產生逐字稿，之後可在結果頁按「產生摘要」。</span></span>
           </label>
           {tab !== "paste" && (
             <label className="flex items-start gap-3">
               <input type="checkbox" className="check mt-0.5" checked={keepAudio} onChange={(e) => setKeepAudio(e.target.checked)} />
-              <span className="text-sm font-medium">處理完成後保留音檔
+              <span className="text-[15px] font-semibold">處理完成後保留音檔
                 <span className="hint mt-0.5 block font-normal">取消勾選則完成後自動刪除本機音檔（處理失敗時會保留以便重試）。</span></span>
             </label>
           )}
-          <Slot name="new.options" props={{ tab, extra, setExtra }} />
+          <div className="sm:col-span-2 empty:hidden"><Slot name="new.options" props={{ tab, extra, setExtra }} /></div>
         </div>
       </FormSection>
 
       <PrivacyNotice audio={tab !== "paste"} />
 
+      </div>
+
       {error && <Banner tone="danger" role="alert">{error}</Banner>}
 
-      <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col-reverse items-stretch gap-3 border-t-[3px] border-ink pt-3 sm:flex-row sm:items-center sm:justify-end">
         {!hasInput && !submitting && <span className="hint sm:mr-2">{missingHint}</span>}
         <button type="submit" disabled={submitting || !hasInput} className="btn-primary sm:min-w-[7rem]">
           {submitting ? "送出中…" : "送出"}
         </button>
-      </div>
-      </div>
       </div>
     </form>
   );
