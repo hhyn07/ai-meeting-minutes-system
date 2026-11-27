@@ -48,10 +48,12 @@ export default {
         softpulse: { "0%, 100%": { opacity: "1" }, "50%": { opacity: "0.4" } },
         // 進場只演一次：聲波條由下往上長出
         wave: { from: { transform: "scaleY(0.08)" }, to: { transform: "scaleY(1)" } },
+        "wave-x": { from: { transform: "scaleX(0.05)" }, to: { transform: "scaleX(1)" } },
       },
       animation: {
         softpulse: "softpulse 1.8s ease-in-out infinite",
         wave: "wave 900ms cubic-bezier(0.2, 0.9, 0.25, 1) both",
+        "wave-x": "wave-x 900ms cubic-bezier(0.2, 0.9, 0.25, 1) both",
       },
     },
   },

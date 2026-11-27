@@ -123,10 +123,10 @@ export default function NewMeeting() {
   const missingHint = tab === "upload" ? "請先選擇音檔" : tab === "record" ? "請先完成錄音" : "請貼上逐字稿或選擇逐字稿檔案";
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-4xl space-y-10">
+    <form onSubmit={onSubmit} className="max-w-5xl space-y-12">
       <div>
-        <h1 className="page-title">新增會議記錄</h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-7 text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
+        <h1 className="page-title-xl !text-[clamp(2.75rem,8vw,6.5rem)]">新增<br className="hidden sm:block" />會議記錄</h1>
+        <p className="mt-6 max-w-xl text-[15px] leading-7 text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
       </div>
 
       {!llmConfigured && needsKey && (
@@ -229,7 +229,7 @@ export default function NewMeeting() {
 /** 表單區塊：桌面左欄放標題與說明，右欄放欄位；手機上下堆疊。區塊之間以細線分隔。 */
 function FormSection({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 border-t-[1.5px] border-line-strong pt-9 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <section className="grid gap-x-10 gap-y-4 border-t-[3px] border-ink pt-6 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[14rem_minmax(0,1fr)]">
       <div>
         <h2 className="marked font-display text-lg font-extrabold tracking-tight">{title}</h2>
         {desc && <p className="mt-1 text-[13px] leading-5 text-ink-soft">{desc}</p>}
