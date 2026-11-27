@@ -1,11 +1,12 @@
 /**
- * 就地編輯的文字（概要、重點、決議）。顯示模式有「編輯」按鈕；編輯模式：
+ * 就地編輯的文字（概要、重點、決議）。顯示模式在文字後面有「編輯」圖示按鈕（父層加 group 才會在 hover 時浮現）；編輯模式：
  * Enter（多行為 Ctrl／⌘＋Enter）儲存、Esc 取消；內容沒變就直接關閉、不送請求；驗證失敗在欄位旁顯示 role="alert"。
  * 儲存失敗（onSave 回傳 false）時保持編輯狀態與草稿，讓使用者修改後再試。
  * 全程可用鍵盤操作；結束編輯後焦點回到「編輯」按鈕。
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { btn, btnPrimary, inputCls } from "./Badges";
+import { IconPencil } from "../../components/icons";
+import { btn, btnPrimary, iconEdit, inputCls } from "./Badges";
 import type { Check } from "./rules";
 
 export interface EditableTextProps {
@@ -61,7 +62,7 @@ export default function EditableText({ value, label, check, onSave, multiline = 
       <>
         {children ?? value}{" "}
         <button type="button" ref={editBtn} onClick={start} disabled={disabled} title={disabled ? disabledReason ?? undefined : undefined}
-          aria-label={`編輯${label}`} className={btn}>編輯</button>
+          aria-label={`編輯${label}`} className={iconEdit}><IconPencil className="h-3.5 w-3.5" /></button>
       </>
     );
   }
@@ -70,16 +71,19 @@ export default function EditableText({ value, label, check, onSave, multiline = 
     "aria-describedby": error ? errId : undefined, disabled: saving, className: inputCls, onKeyDown: onKey,
   } as const;
   return (
-    <span className="flex w-full flex-col gap-1">
+    <span className="flex w-full flex-col gap-2 rounded-md border border-steel-300 bg-steel-50/70 p-2.5 text-[15px] leading-6">
       {multiline
-        ? <textarea {...common} rows={4} onChange={(e) => { setDraft(e.target.value); setError(null); }} />
+        ? <textarea {...common} rows={5} onChange={(e) => { setDraft(e.target.value); setError(null); }} />
         : <input {...common} type="text" onChange={(e) => { setDraft(e.target.value); setError(null); }} />}
-      <span className="flex items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void save()} disabled={saving} className={btnPrimary}>{saving ? "儲存中…" : "儲存"}</button>
         <button type="button" onClick={cancel} disabled={saving} className={btn}>取消</button>
-        {multiline && <span className="text-xs text-slate-400">Ctrl／⌘＋Enter 儲存，Esc 取消</span>}
+        <span className="ml-auto text-xs text-ink-soft">
+          <span className="font-medium text-steel-700">編輯中</span>
+          {"　"}{multiline ? "Ctrl／⌘＋Enter 儲存，Esc 取消" : "Enter 儲存，Esc 取消"}
+        </span>
       </span>
-      {error && <span id={errId} role="alert" className="text-sm text-red-700">{error}</span>}
+      {error && <span id={errId} role="alert" className="text-sm text-bad-text">{error}</span>}
     </span>
   );
 }

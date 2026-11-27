@@ -1,3 +1,139 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-canvas font-sans text-[16px] leading-6 text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid theme("colors.primary.DEFAULT");
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: theme("colors.marker.DEFAULT");
+    color: theme("colors.ink.DEFAULT");
+  }
+  /* 尊重「減少動態效果」：關閉所有動畫與平滑捲動 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  /* 頁面標題：Bricolage 的粗體＋緊字距。中文走 Noto Sans TC 900。 */
+  .page-title {
+    @apply font-display text-[clamp(1.6rem,3vw,2.1rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink;
+  }
+  /* 螢光筆底線：標題與「重點」共用的記號語言（黃＝請看這裡） */
+  .marked {
+    @apply w-fit;
+    background-image: linear-gradient(transparent 62%, theme("colors.marker.DEFAULT") 62%, theme("colors.marker.DEFAULT") 92%, transparent 92%);
+  }
+
+  /* Buttons：primary 每個畫面最多一個，帶「壓下去」的硬陰影；其餘保持平面 */
+  .btn {
+    @apply inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border-[1.5px] border-transparent px-4 text-[15px] font-semibold transition-[transform,box-shadow,background-color,border-color] disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-3.5;
+  }
+  .btn-primary {
+    @apply btn border-ink bg-primary text-white shadow-press hover:-translate-x-px hover:-translate-y-px hover:bg-primary-hover hover:shadow-press-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none disabled:hover:bg-primary;
+  }
+  .btn-marker {
+    @apply btn border-ink bg-marker text-ink shadow-press hover:-translate-x-px hover:-translate-y-px hover:shadow-press-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+  }
+  .btn-secondary {
+    @apply btn border-line-strong bg-white text-ink hover:border-ink disabled:hover:border-line-strong;
+  }
+  .btn-ghost {
+    @apply btn text-ink-soft hover:bg-steel-100 hover:text-ink disabled:hover:bg-transparent;
+  }
+  .btn-danger {
+    @apply btn border-transparent text-bad-text hover:bg-bad-bg disabled:hover:bg-transparent;
+  }
+  .btn-sm {
+    @apply h-8 gap-1 px-2.5 text-sm sm:h-8 sm:px-2.5;
+  }
+  .btn-icon {
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-steel-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
+  }
+
+  /* 分段切換（分頁用）：選中的一格塗滿群青 */
+  .seg {
+    @apply flex w-full gap-1 rounded-xl border-[1.5px] border-line-strong bg-white p-1 sm:inline-flex sm:w-auto;
+  }
+  .seg-item {
+    @apply flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-[15px] font-semibold text-ink-soft transition-colors hover:bg-steel-50 hover:text-ink sm:flex-none;
+  }
+  .seg-item[aria-selected="true"] {
+    @apply bg-primary text-white hover:bg-primary hover:text-white;
+  }
+
+  /* Inputs */
+  .field {
+    @apply w-full rounded-lg border-[1.5px] border-line-strong bg-white px-3 py-1.5 text-[16px] text-ink transition-colors placeholder:text-ink-faint hover:border-steel-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-canvas disabled:text-ink-soft aria-[invalid=true]:border-bad-dot;
+  }
+  .field-sm {
+    @apply px-2.5 py-1.5 text-sm;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-ink;
+  }
+  .hint {
+    @apply text-[13px] leading-5 text-ink-soft;
+  }
+
+  /* Checkbox：原生 input（保留鍵盤與螢幕閱讀器行為），只換外觀 */
+  .check {
+    @apply inline-grid h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none place-content-center rounded-[5px] border-[1.5px] border-line-strong bg-white bg-center bg-no-repeat transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50;
+    background-size: 72%;
+  }
+  .check:checked {
+    @apply border-primary bg-primary;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  }
+
+  /* Badges（狀態、標記） */
+  .badge {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5;
+  }
+  .badge-neutral { @apply badge border-line bg-white text-ink-soft; }
+  .badge-ok { @apply badge border-ok-border bg-ok-bg text-ok-text; }
+  .badge-warn { @apply badge border-warn-border bg-warn-bg text-warn-text; }
+  .badge-bad { @apply badge border-bad-border bg-bad-bg text-bad-text; }
+  .badge-proc { @apply badge border-proc-border bg-proc-bg text-proc-text; }
+
+  /* 來源標籤：可跳轉（chip）與未確認（flag）。chip 像貼在句子旁的時間標籤 */
+  .source-chip {
+    @apply inline-flex items-center rounded-md border border-steel-200 bg-steel-50 px-1.5 py-px align-baseline text-xs font-semibold tabular-nums text-steel-700 transition-colors hover:border-primary hover:bg-marker hover:text-ink;
+  }
+  .source-flag {
+    @apply inline-flex items-center gap-1 rounded-md border border-dashed border-warn-dot bg-warn-bg px-1.5 py-px align-baseline text-xs font-semibold text-warn-text;
+  }
+
+  /* 聲波條：手機是頂欄底部的直條（由下往上長）；桌面是側欄邊緣的橫條（由左向右長）。純裝飾 */
+  .wave-bar {
+    @apply w-[3px] origin-bottom rounded-full bg-primary/70 animate-wave;
+    height: calc(var(--h) * 1%);
+  }
+  @screen lg {
+    .wave-bar {
+      @apply h-[3px] origin-left animate-wave-x;
+      width: calc(var(--h) * 1%);
+    }
+  }
+  /* 首頁巨型標題 */
+  .page-title-xl {
+    @apply font-display text-[clamp(2rem,3.6vw,3rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink;
+  }
+}

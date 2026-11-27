@@ -24,7 +24,7 @@ export function disabledReason(s: { processing: boolean; busy: boolean }): strin
 
 /** 對話框列出「一定會保留」的內容（K4）。 */
 export const KEPT_ITEMS = [
-  "你修改過的待辦與決議（顯示 🔒）",
+  "你修改過的待辦與決議（標示「已修改」）",
   "你手動新增的待辦與決議",
   "已勾選完成的待辦",
 ] as const;

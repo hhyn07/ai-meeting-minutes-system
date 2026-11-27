@@ -11,7 +11,7 @@ export default function OverviewEditable() {
   const ed = useEditor();
   const m = ed.meeting;
   const s = m.summary;
-  if (!s) return <Section title="摘要"><p className="text-slate-500">未擷取到</p></Section>;
+  if (!s) return <Section title="摘要"><p className="text-ink-soft">未擷取到</p></Section>;
 
   const save = (value: string) => ed.commit({
     key: "overview",
@@ -26,7 +26,7 @@ export default function OverviewEditable() {
     <Section title="摘要">
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
-      <div className="leading-relaxed whitespace-pre-wrap" data-testid="overview">
+      <div className="group max-w-[60rem] whitespace-pre-wrap text-base leading-8" data-testid="overview">
         <EditableText value={s.overview} label="概要" check={checkOverview} onSave={save} multiline
           disabled={ed.disabled || ed.isPending("overview")} disabledReason={ed.reason} />
         {s.edited_by_user && <LockBadge />}

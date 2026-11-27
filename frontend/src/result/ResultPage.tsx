@@ -4,12 +4,15 @@
  * 本檔只負責：讀取與輪詢、頁面骨架、ResultContext、深層連結（?seg=、?tab=）。
  * 畫面上的區塊都經由槽位登記（基線在 result/baseline.tsx），模組可以新增或覆蓋：
  *
- *   result.topbar → 標題列（result.headerActions、result.exportMenu）→ 編輯表單 → 錯誤訊息 →
- *   result.banner → 分頁 → 摘要分頁（result.summary.sections）／逐字稿分頁（result.transcript.*）
+ *   標題列（result.headerActions、result.exportMenu）→ result.topbar（UI 重構起位於標題列下方，
+ *   音檔播放器在這裡，捲動時黏在畫面頂端）→ 編輯表單 → 錯誤訊息 → result.banner → 分頁 →
+ *   摘要分頁（result.summary.sections）／逐字稿分頁（result.transcript.*）
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, getHealth, getMeeting, type Meeting, type SourceRef } from "../api";
+import Banner from "../components/Banner";
+import { IconChevronLeft } from "../components/icons";
 import Slot from "../components/Slot";
 import StatusBadge, { isProcessing } from "../components/StatusBadge";
 import { getSlotItems } from "../slots";
@@ -159,62 +162,86 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
 
   if (notFound) {
     return (
-      <div className="py-16 text-center">
-        <p className="text-xl font-medium">找不到這場會議</p>
-        <p className="mt-2 text-sm text-slate-500">網址可能有誤，或這場會議已被刪除。</p>
+      <div className="py-20 text-center">
+        <p className="text-xl font-semibold">找不到這場會議</p>
+        <p className="mt-2 text-sm text-ink-soft">網址可能有誤，或這場會議已被刪除。</p>
+        {!readOnly && <Link to="/" className="btn-secondary mt-6">回到會議列表</Link>}
       </div>
     );
   }
-  if (!meeting || !ctx) return <p className="py-16 text-center text-slate-500">{loadError ?? "載入中…"}</p>;
+  if (!meeting || !ctx) {
+    if (loadError) return <p className="py-20 text-center text-ink-soft">{loadError}</p>;
+    return (
+      <div className="space-y-4 py-2" aria-busy="true">
+        <span className="sr-only">載入中…</span>
+        <div className="h-7 w-1/3 animate-softpulse rounded bg-steel-100" />
+        <div className="h-4 w-1/2 animate-softpulse rounded bg-steel-50" />
+        <div className="h-64 animate-softpulse rounded-2xl bg-white" />
+      </div>
+    );
+  }
 
   const m = meeting;
   const slotProps = { meeting: m };
   const tabBtn = (k: ResultTab, label: string, badge?: string) => (
-    <button type="button" role="tab" aria-selected={ctx.tab === k} onClick={() => setTab(k)}
-      className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${ctx.tab === k ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
-      {label}{badge && <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{badge}</span>}
+    <button type="button" role="tab" aria-selected={ctx.tab === k} onClick={() => setTab(k)} className="seg-item">
+      {label}{badge && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ctx.tab === k ? "bg-white/20 text-white" : "bg-steel-100 text-ink-soft"}`}>{badge}</span>}
     </button>
   );
 
   return (
     <ResultContext.Provider value={ctx}>
-      <div className="space-y-5">
-        <Slot name="result.topbar" props={slotProps} />
-
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold">{m.title}</h1>
-              <StatusBadge status={m.status} />
+      {/* 桌面：左欄釘住（標題、資訊、操作、分頁），右欄是播放器與內容；手機：由上而下 */}
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-8 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+          <header className="space-y-4">
+            {!readOnly && (
+              <Link to="/" className="inline-flex items-center gap-0.5 text-[13px] font-bold text-ink-soft hover:text-primary">
+                <IconChevronLeft />返回列表
+              </Link>
+            )}
+            <div className="min-w-0">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2">
+                <StatusBadge status={m.status} />
+                {m.is_demo && <span className="badge-neutral">示範會議</span>}
+              </div>
+              <h1 className="page-title break-words !text-[1.6rem]">{m.title}</h1>
+              <p className="mt-3 space-y-1 border-t-[3px] border-ink pt-3 text-[15px] text-ink-soft [&>span]:block">
+                <span>日期　<span className="font-semibold text-ink">{m.meeting_date}</span></span>
+                <span>參與者　<span className="font-semibold text-ink">{m.participants.length ? m.participants.join("、") : "未填"}</span></span>
+              </p>
             </div>
-            <p className="mt-1 text-sm text-slate-500">
-              日期：{m.meeting_date}　參與者：{m.participants.length ? m.participants.join("、") : "未填"}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {!readOnly && <Slot name="result.headerActions" props={slotProps} />}
+              <Slot name="result.exportMenu" props={slotProps} />
+            </div>
+          </header>
+
+          <div role="tablist" className="seg lg:flex lg:w-full lg:flex-col lg:[&>button]:justify-between lg:[&>button]:py-2">
+            {tabBtn("transcript", "逐字稿", m.transcript.length > 0 ? `${m.transcript.length} 句` : undefined)}
+            {tabBtn("summary", "摘要與待辦", m.status === "done" || (m.status === "summarizing" && m.summary) ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {!readOnly && <Slot name="result.headerActions" props={slotProps} />}
-            <Slot name="result.exportMenu" props={slotProps} />
+        </aside>
+
+        <div className="mt-4 min-w-0 space-y-4 lg:mt-0">
+          <Slot name="result.topbar" props={slotProps} />
+
+          {editing && !readOnly && (
+            <EditForm meeting={m} onCancel={() => setEditing(false)} onSaved={(patch) => {
+              setMeeting((cur) => (cur ? { ...cur, ...patch } : cur));
+              setEditing(false);
+            }} />
+          )}
+
+          {/* 提示區：沒有內容時整塊隱藏（empty:hidden），不留空白間距 */}
+          <div className="space-y-3 empty:hidden">
+            {actionError && <Banner tone="danger" role="alert">{actionError}</Banner>}
+            {loadError && <Banner tone="warn" role="status">連線不穩，重新嘗試中：{loadError}</Banner>}
+            <Slot name="result.banner" props={slotProps} />
           </div>
-        </header>
 
-        {editing && !readOnly && (
-          <EditForm meeting={m} onCancel={() => setEditing(false)} onSaved={(patch) => {
-            setMeeting((cur) => (cur ? { ...cur, ...patch } : cur));
-            setEditing(false);
-          }} />
-        )}
-
-        {actionError && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{actionError}</p>}
-        {loadError && <p className="rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-700" role="status">連線不穩，重新嘗試中：{loadError}</p>}
-
-        <Slot name="result.banner" props={slotProps} />
-
-        <div role="tablist" className="flex gap-1 border-b">
-          {tabBtn("transcript", "逐字稿", m.transcript.length > 0 ? `${m.transcript.length} 句` : undefined)}
-          {tabBtn("summary", "摘要與待辦", m.status === "done" || (m.status === "summarizing" && m.summary) ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
+          <div role="tabpanel">{ctx.tab === "transcript" ? <TranscriptTab /> : <SummaryTab />}</div>
         </div>
-
-        {ctx.tab === "transcript" ? <TranscriptTab /> : <SummaryTab />}
       </div>
     </ResultContext.Provider>
   );

@@ -6,7 +6,8 @@ import { useResult } from "../../result/ResultContext";
 import Section from "../../result/Section";
 import AddText from "./AddText";
 import { createDecision, deleteDecision, patchDecision } from "./api";
-import { btnDanger, btnPrimary, DisabledNote, ErrorAlert, LockBadge, ManualLabel, NewBadge } from "./Badges";
+import { IconTrash } from "../../components/icons";
+import { btnPrimary, DisabledNote, ErrorAlert, iconDelete, LockBadge, ManualLabel, NewBadge } from "./Badges";
 import EditableText from "./EditableText";
 import { checkContent, isLocked, isManual, planUpdate } from "./rules";
 import { indexOfItem, insertItem, patchItem, removeItem, replaceItem } from "./state";
@@ -58,31 +59,33 @@ export default function DecisionsEditable() {
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
       {items.length > 0 ? (
-        <ul className="list-disc space-y-2 pl-5">
+        <ul className="max-w-[60rem] space-y-2">
           {items.map((d) => {
             const off = ed.disabled || ed.isPending(keyOf(d.id));
             return (
-              <li key={d.id} data-testid={`decision-${d.id}`}>
-                <EditableText value={d.content} label={`決議：${d.content}`} check={checkContent}
-                  onSave={(v) => update(d, { content: v })} disabled={off} disabledReason={ed.reason}>
-                  {d.content}
-                  {isLocked(d) && <LockBadge />}
-                  {d.is_new && <NewBadge />}
-                  {"　"}
-                  {isManual(d) ? <ManualLabel /> : <SourceButton src={d} hasTimestamps={m.has_timestamps} onJump={jumpTo} />}
-                </EditableText>{" "}
-                {d.is_new && (
-                  <button type="button" className={btnPrimary} disabled={off} aria-label={`確認新決議：${d.content}`}
-                    onClick={() => void update(d, { is_new: false })}>確認</button>
-                )}{" "}
-                <button type="button" className={btnDanger} disabled={off} aria-label={`刪除決議：${d.content}`}
-                  onClick={() => remove(d)}>刪除</button>
-                {d.id > 0 && <Slot name="result.item.extraFields" props={{ meeting: m, item: d, kind: "decision" }} />}
+              <li key={d.id} data-testid={`decision-${d.id}`} className="group flex items-start gap-3 border-l-2 border-steel-300 pl-4">
+                <div className="min-w-0 flex-1 text-base leading-7">
+                  <EditableText value={d.content} label={`決議：${d.content}`} check={checkContent}
+                    onSave={(v) => update(d, { content: v })} disabled={off} disabledReason={ed.reason}>
+                    {d.content}
+                    {isLocked(d) && <LockBadge />}
+                    {d.is_new && <NewBadge />}
+                    {"　"}
+                    {isManual(d) ? <ManualLabel /> : <SourceButton src={d} hasTimestamps={m.has_timestamps} onJump={jumpTo} />}
+                  </EditableText>
+                  {d.is_new && (
+                    <>{" "}<button type="button" className={`${btnPrimary} ml-1`} disabled={off} aria-label={`確認新決議：${d.content}`}
+                      onClick={() => void update(d, { is_new: false })}>確認</button></>
+                  )}
+                  {d.id > 0 && <Slot name="result.item.extraFields" props={{ meeting: m, item: d, kind: "decision" }} />}
+                </div>
+                <button type="button" className={iconDelete} disabled={off} aria-label={`刪除決議：${d.content}`} title="刪除"
+                  onClick={() => remove(d)}><IconTrash className="h-4 w-4" /></button>
               </li>
             );
           })}
         </ul>
-      ) : <p className="text-slate-500">未擷取到</p>}
+      ) : <p className="text-ink-soft">未擷取到</p>}
       <AddText noun="決議" check={checkContent} onAdd={create} disabled={ed.disabled} disabledReason={ed.reason} />
     </Section>
   );

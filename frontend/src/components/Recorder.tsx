@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fmtTs } from "../format";
+import { IconMic, IconRefresh, IconStop } from "./icons";
 
 const MAX_SEC = 60 * 60; // 滿 60 分鐘自動停止
 
@@ -28,6 +29,7 @@ export default function Recorder({ onChange }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ size: number; sec: number } | null>(null);   // 錄音完成後的檔案資訊
 
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -106,6 +108,7 @@ export default function Recorder({ onChange }: Props) {
         return;
       }
       setUrl(URL.createObjectURL(blob));
+      setInfo({ size: blob.size, sec: Math.min(Math.floor((Date.now() - startedAt.current) / 1000), MAX_SEC) });
       setPhase("recorded");
       onChange(new File([blob], `recording.${extOf(type)}`, { type }));
     };
@@ -124,47 +127,58 @@ export default function Recorder({ onChange }: Props) {
 
   const reset = () => {
     setUrl(null);
+    setInfo(null);
     setElapsed(0);
     setError(null);
     setPhase("idle");
     onChange(null);
   };
 
-  return (
-    <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center">
-      <div className="font-mono text-4xl tabular-nums text-slate-700">{fmtTs(elapsed)}</div>
-      <div className="mt-1 text-xs text-slate-400">上限 60 分鐘，滿時自動停止</div>
+  const mb = info ? (info.size / 1024 / 1024).toFixed(1) : null;
 
-      <div className="mt-4 flex items-center justify-center gap-3">
+  return (
+    <div className="rounded-2xl border border-line-strong bg-white px-5 py-6 text-center">
+      <div role="timer" aria-label="錄音時間" className="font-display text-5xl font-extrabold tabular-nums tracking-tight text-ink">{fmtTs(elapsed)}</div>
+
+      {/* 狀態列：固定高度，錄音中／完成切換時版面不跳動 */}
+      <div className="mt-2 flex h-6 items-center justify-center gap-2 text-sm">
+        {phase === "idle" && <span className="text-ink-soft">準備錄音，上限 60 分鐘，滿時自動停止</span>}
+        {phase === "recording" && (
+          <span className="flex items-center gap-2 font-medium text-bad-text">
+            <span aria-hidden="true" className="h-2 w-2 animate-softpulse rounded-full bg-bad-dot" />錄音中
+          </span>
+        )}
+        {phase === "recorded" && <span className="font-medium text-ok-text">錄音完成</span>}
+      </div>
+
+      <div className="mt-5 flex items-center justify-center gap-3">
         {phase === "idle" && (
-          <button type="button" onClick={start} className="rounded-full bg-red-600 px-5 py-2 text-white hover:bg-red-700">
-            ● 開始錄音
+          <button type="button" onClick={start} className="btn-primary">
+            <IconMic />開始錄音
           </button>
         )}
         {phase === "recording" && (
-          <>
-            <span className="flex items-center gap-2 text-red-600">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" /> 錄音中
-            </span>
-            <button type="button" onClick={stop} className="rounded-full bg-slate-800 px-5 py-2 text-white hover:bg-slate-900">
-              ■ 停止
-            </button>
-          </>
+          <button type="button" onClick={stop} className="btn-primary">
+            <IconStop className="h-3.5 w-3.5" />停止錄音
+          </button>
         )}
         {phase === "recorded" && (
-          <button type="button" onClick={reset} className="rounded-full border border-slate-300 px-5 py-2 text-slate-700 hover:bg-slate-100">
-            ↺ 重錄
+          <button type="button" onClick={reset} className="btn-secondary">
+            <IconRefresh />重新錄音
           </button>
         )}
       </div>
 
       {phase === "recorded" && url && (
-        <div className="mt-4">
-          <audio controls src={url} className="mx-auto w-full max-w-md" />
-          <p className="mt-1 text-xs text-slate-500">試聽確認後，按下方「送出」開始處理</p>
+        <div className="mx-auto mt-6 max-w-md border-t pt-5 text-left">
+          <p className="mb-2 text-[13px] text-ink-soft">
+            {info && <>錄音檔　{fmtTs(info.sec)}，{mb} MB</>}
+          </p>
+          <audio controls src={url} className="w-full" />
+          <p className="mt-2 text-xs text-ink-soft">試聽確認後，按下方「送出」開始處理</p>
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
+      {error && <p className="mx-auto mt-4 max-w-md rounded-md border border-bad-border bg-bad-bg px-3 py-2 text-left text-sm text-bad-text" role="alert">{error}</p>}
     </div>
   );
 }

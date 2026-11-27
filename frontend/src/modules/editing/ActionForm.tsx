@@ -37,24 +37,25 @@ export default function ActionForm({ initial, submitLabel, onSubmit, onCancel }:
   const clear = () => setError(null);
 
   return (
-    <form onSubmit={(e) => void submit(e)} onKeyDown={onKey} className="flex flex-wrap items-start gap-2" aria-label={submitLabel}>
-      <label className="flex flex-col text-xs text-slate-600">負責人
+    <form onSubmit={(e) => void submit(e)} onKeyDown={onKey} className="grid gap-3 sm:grid-cols-[8.5rem_minmax(0,1fr)_8.5rem]" aria-label={submitLabel}>
+      <label className="label mb-0">負責人
         <input ref={first} value={owner} onChange={(e) => { setOwner(e.target.value); clear(); }} placeholder={UNASSIGNED}
-          aria-label="負責人" disabled={saving} className={`${inputCls} w-32`} />
+          aria-label="負責人" disabled={saving} className={`${inputCls} mt-1.5 font-normal`} />
       </label>
-      <label className="flex min-w-[12rem] flex-1 flex-col text-xs text-slate-600">事項
+      <label className="label mb-0">事項
         <input value={task} onChange={(e) => { setTask(e.target.value); clear(); }} aria-label="事項" disabled={saving}
-          aria-invalid={error && !task.trim() ? true : undefined} className={inputCls} />
+          aria-invalid={error && !task.trim() ? true : undefined} className={`${inputCls} mt-1.5 font-normal`} />
       </label>
-      <label className="flex flex-col text-xs text-slate-600">期限
+      <label className="label mb-0">期限
         <input value={due} onChange={(e) => { setDue(e.target.value); clear(); }} placeholder="例：下週五" aria-label="期限"
-          disabled={saving} className={`${inputCls} w-32`} />
+          disabled={saving} className={`${inputCls} mt-1.5 font-normal`} />
       </label>
-      <span className="flex items-end gap-2 self-end">
+      {error && <p role="alert" className="text-sm text-bad-text sm:col-span-3">{error}</p>}
+      <span className="flex flex-wrap items-center gap-2 sm:col-span-3">
         <button type="submit" disabled={saving} className={btnPrimary}>{saving ? "儲存中…" : submitLabel}</button>
         <button type="button" onClick={onCancel} disabled={saving} className={btn}>取消</button>
+        <span className="ml-auto text-xs text-ink-soft"><span className="font-medium text-steel-700">編輯中</span>{"　"}Enter 送出，Esc 取消</span>
       </span>
-      {error && <p role="alert" className="w-full text-sm text-red-700">{error}</p>}
     </form>
   );
 }

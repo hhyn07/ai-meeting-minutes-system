@@ -28,10 +28,10 @@ export default function LoadDemoButton({ label = "載入示範會議", className
   return (
     <>
       <button type="button" onClick={onClick} disabled={busy}
-        className={className ?? "rounded-md border border-violet-300 bg-violet-50 px-4 py-2 text-sm font-medium text-violet-800 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"}>
+        className={className ?? "btn-secondary"}>
         {busy ? "載入中…" : label}
       </button>
-      {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-sm text-bad-text" role="alert">{error}</p>}
     </>
   );
 }
