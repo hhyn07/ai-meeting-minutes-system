@@ -1,37 +1,46 @@
 /** M04 共用的小元件：鎖定、新項目、手動新增、停用原因、錯誤訊息。文字一律以純文字渲染（不使用 dangerouslySetInnerHTML）。 */
+import Banner from "../../components/Banner";
+import { IconLock } from "../../components/icons";
+
 export const LOCK_HINT = "人工修改，重新產生時會保留";
 
-/** 鎖定（K4）：圖示加文字，不只靠圖示或顏色傳達。 */
+/** 已修改（K4 鎖定）：小圖示加文字「已修改」，不只靠圖示或顏色傳達；低調的中性標籤，不用警示色。 */
 export function LockBadge() {
   return (
-    <span className="ml-1 inline-flex items-center text-xs text-slate-500" title={LOCK_HINT} data-testid="lock-badge">
-      <span aria-hidden="true">🔒</span>
+    <span className="badge-neutral ml-2 gap-1 px-2 py-0 align-middle text-[11px] leading-5" title={LOCK_HINT} data-testid="lock-badge">
+      <IconLock className="h-3 w-3" />已修改
       <span className="sr-only">{LOCK_HINT}</span>
     </span>
   );
 }
 
+/** 重新產生時新增的項目（K4 is_new）：柔和藍灰標籤，編輯、勾選或確認後消失。 */
 export function NewBadge() {
   return (
-    <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800" data-testid="new-badge"
-      title="重新產生時新增的項目，編輯、勾選或確認後會消失">新</span>
+    <span className="badge-proc ml-2 px-2 py-0 align-middle text-[11px] leading-5" data-testid="new-badge"
+      title="重新產生時新增的項目，編輯、勾選或確認後會消失">新產生</span>
   );
 }
 
 /** 手動新增的項目沒有來源，顯示「手動新增」而不是「來源未確認」（K5）。 */
 export function ManualLabel() {
-  return <span className="text-xs text-slate-600" data-testid="manual-label">手動新增</span>;
+  return <span className="inline-flex rounded border border-line bg-canvas px-1.5 py-px text-xs text-ink-soft" data-testid="manual-label">手動新增</span>;
 }
 
 export function DisabledNote({ reason }: { reason: string | null }) {
-  return reason ? <p className="mb-2 text-xs text-slate-500" role="note">{reason}</p> : null;
+  return reason ? <p className="mb-3 text-[13px] text-ink-soft" role="note">{reason}</p> : null;
 }
 
 export function ErrorAlert({ message }: { message: string | null }) {
-  return message ? <p className="mb-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{message}</p> : null;
+  return message ? <Banner tone="danger" role="alert" className="mb-3">{message}</Banner> : null;
 }
 
-export const btn = "rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
-export const btnPrimary = "rounded bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-60";
-export const btnDanger = "rounded border border-red-200 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40";
-export const inputCls = "w-full rounded border border-slate-300 px-2 py-1 text-sm aria-[invalid=true]:border-red-500";
+// 按鈕樣式（沿用 UI 重構設計系統）。就地編輯的「編輯」「刪除」是圖示按鈕：平常淡出、游標移到該項目（父層需有 group）
+// 或鍵盤聚焦時浮現；觸控裝置（沒有 hover）一律顯示。名稱由 aria-label 提供，測試以名稱查詢。
+export const btn = "btn-secondary btn-sm";
+export const btnPrimary = "btn-primary btn-sm";
+const reveal = "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100";
+export const iconEdit = `btn-icon h-7 w-7 align-middle ${reveal}`;
+export const iconDelete = `btn-icon h-7 w-7 align-middle hover:bg-bad-bg hover:text-bad-text ${reveal}`;
+export const btnDanger = "btn-danger btn-sm";
+export const inputCls = "field field-sm";

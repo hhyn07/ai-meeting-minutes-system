@@ -1,6 +1,10 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, createMeeting, getHealth } from "../api";
+import Banner from "../components/Banner";
+import { DropZone, FileCard } from "../components/FilePicker";
+import { IconFileText, IconMic, IconUpload } from "../components/icons";
+import ParticipantsField, { MAX_PARTICIPANTS, parseNames } from "../components/ParticipantsField";
 import PrivacyNotice from "../components/PrivacyNotice";
 import Slot from "../components/Slot";
 import Recorder from "../components/Recorder";
@@ -86,7 +90,7 @@ export default function NewMeeting() {
 
   const audio = tab === "upload" ? uploadFile : tab === "record" ? recFile : null;
   const hasInput = tab === "paste" ? Boolean(tFile || tText.trim()) : Boolean(audio);
-  const participantCount = participants.split(/[,，]/).filter((s) => s.trim()).length;
+  const participantCount = parseNames(participants).length;
   const needsKey = tab !== "paste" || summarize;
 
   const onSubmit = async (e: FormEvent) => {
@@ -97,14 +101,14 @@ export default function NewMeeting() {
     if (!t && tab === "paste") t = `逐字稿 ${date}`;
     if (!t) return setError("標題為必填");
     if (t.length > 100) return setError("標題不可超過 100 字");
-    if (participantCount > 20) return setError("參與者最多 20 人");
+    if (participantCount > MAX_PARTICIPANTS) return setError("參與者最多 20 人");
     setSubmitting(true);
     try {
       const r = await createMeeting({
         audio: audio ?? undefined,
         transcriptFile: tab === "paste" ? tFile ?? undefined : undefined,
         transcriptText: tab === "paste" && !tFile ? tText : undefined,
-        title: t, meetingDate: date, participants, keepAudio, summarize, extra,
+        title: t, meetingDate: date, participants: parseNames(participants).join(", "), keepAudio, summarize, extra,
       });
       navigate(`/meetings/${r.id}`);
     } catch (err) {
@@ -113,99 +117,124 @@ export default function NewMeeting() {
     }
   };
 
-  const input = "w-full rounded-md border border-slate-300 bg-white px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500";
-  const tabs: [Tab, string][] = [["upload", "上傳音檔"], ["record", "直接錄音"], ["paste", "貼上逐字稿"]];
+  const tabs: [Tab, string, typeof IconUpload][] = [["upload", "上傳音檔", IconUpload], ["record", "直接錄音", IconMic], ["paste", "貼上逐字稿", IconFileText]];
+  const audioAccept = PICKER_EXTS.join(",");
+  const transcriptAccept = TRANSCRIPT_EXTS.join(",");
+  const missingHint = tab === "upload" ? "請先選擇音檔" : tab === "record" ? "請先完成錄音" : "請貼上逐字稿或選擇逐字稿檔案";
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="mx-auto max-w-4xl space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">新增會議記錄</h1>
-        <p className="mt-1 text-sm text-slate-500">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight">新增會議記錄</h1>
+        <p className="mt-1.5 max-w-2xl text-sm text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
       </div>
 
       {!llmConfigured && needsKey && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <Banner tone="danger" role="alert" title="伺服器尚未設定 Gemini 金鑰">
           伺服器尚未設定 GEMINI_API_KEY，語音轉文字與摘要都無法執行。請在 .env 填入金鑰並重新啟動服務。
           {tab === "paste" ? "（貼上逐字稿時，取消勾選「產生摘要」則不需要金鑰。）" : ""}
-        </p>
+        </Banner>
       )}
 
-      <section className="grid gap-4 rounded-lg border bg-white p-5 sm:grid-cols-2">
-        <label className="sm:col-span-2">
-          <span className="mb-1 block text-sm font-medium">標題 <span className="text-red-600">*</span></span>
-          <input className={input} value={title} maxLength={100} placeholder={tab === "paste" ? "預設為「逐字稿 日期」" : "預設為檔名"}
-            onChange={(e) => { titleTouched.current = true; setTitle(e.target.value); }} />
-        </label>
-        <label>
-          <span className="mb-1 block text-sm font-medium">日期</span>
-          <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} required />
-        </label>
-        <label>
-          <span className="mb-1 block text-sm font-medium">參與者（選填，逗號分隔，最多 20 人）</span>
-          <input className={input} value={participants} placeholder="小明, 小華" onChange={(e) => setParticipants(e.target.value)} />
-          {participantCount > 20 && <span className="text-xs text-red-600">目前 {participantCount} 人，超過 20 人上限</span>}
-        </label>
-      </section>
-
-      <section>
-        <div role="tablist" className="mb-3 flex gap-1 border-b">
-          {tabs.map(([k, label]) => (
+      <FormSection title="會議內容" desc="選擇要處理的來源。音檔支援拖放。">
+        <div role="tablist" aria-label="輸入方式" className="mb-5 flex gap-6 border-b">
+          {tabs.map(([k, label, Icon]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setFileError(null); }}
-              className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
-              {label}
+              className={`-mb-px flex items-center gap-2 border-b-2 pb-3 pt-1 text-sm font-medium transition-colors ${tab === k ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}>
+              <Icon className="h-4 w-4" />{label}
             </button>
           ))}
         </div>
 
-        {tab === "upload" && (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-white p-6">
-            <input type="file" accept={PICKER_EXTS.join(",")} onChange={(e) => onPickAudio(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-indigo-700 hover:file:bg-indigo-100" />
-            <p className="mt-2 text-xs text-slate-500">支援 mp3、m4a、wav；單檔上限 {MAX_MB} MB、60 分鐘。</p>
-            {uploadFile && <p className="mt-2 text-sm text-slate-700">已選擇：{uploadFile.name}（{(uploadFile.size / 1024 / 1024).toFixed(1)} MB）</p>}
-          </div>
-        )}
-        {tab === "record" && <Recorder onChange={onRecorded} />}
-        {tab === "paste" && (
-          <div className="space-y-3 rounded-lg border border-dashed border-slate-300 bg-white p-6">
-            <textarea className={`${input} h-48`} value={tText} disabled={Boolean(tFile)} onChange={(e) => setTText(e.target.value)}
-              placeholder={"直接貼上逐字稿。可含 [mm:ss] 時間，也可以是「名字：內容」的對話格式。"} aria-label="逐字稿內容" />
-            <div className="flex flex-wrap items-center gap-3">
-              <input type="file" accept={TRANSCRIPT_EXTS.join(",")} onChange={(e) => onPickTranscript(e.target.files?.[0] ?? null)}
-                className="block text-sm file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-indigo-700 hover:file:bg-indigo-100" />
-              {tFile && <span className="text-sm text-slate-700">已選擇：{tFile.name}（改用此檔案，文字框已停用）</span>}
+        <div role="tabpanel">
+          {tab === "upload" && (uploadFile ? (
+            <FileCard file={uploadFile} accept={audioAccept} onReplace={onPickAudio} onRemove={() => onPickAudio(null)} />
+          ) : (
+            <DropZone accept={audioAccept} onFile={onPickAudio} title="拖曳音檔到這裡"
+              hint={<>支援 MP3、M4A、WAV；單檔上限 {MAX_MB} MB、60 分鐘</>} />
+          ))}
+          {tab === "record" && <Recorder onChange={onRecorded} />}
+          {tab === "paste" && (
+            <div className="space-y-3">
+              <textarea className="field min-h-[16rem] resize-y text-[15px] leading-7" value={tText} disabled={Boolean(tFile)} onChange={(e) => setTText(e.target.value)}
+                placeholder={"直接貼上逐字稿。可含 [mm:ss] 時間，也可以是「名字：內容」的對話格式。"} aria-label="逐字稿內容" />
+              {tFile ? (
+                <FileCard file={tFile} accept={transcriptAccept} onReplace={onPickTranscript} onRemove={() => onPickTranscript(null)}
+                  extra="　改用此檔案，文字框已停用" />
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="btn-secondary btn-sm cursor-pointer focus-within:ring-2 focus-within:ring-steel-600/30">
+                    <IconUpload />上傳逐字稿檔案
+                    <input type="file" accept={transcriptAccept} className="sr-only" onChange={(e) => { onPickTranscript(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                  </label>
+                  <span className="hint">支援 .txt、.srt、.vtt（UTF-8，上限 {MAX_TRANSCRIPT_MB} MB）。沒有時間戳記的逐字稿，來源會以句編號（#n）顯示。</span>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-slate-500">支援 .txt、.srt、.vtt（UTF-8，上限 {MAX_TRANSCRIPT_MB} MB）。沒有時間戳記的逐字稿，來源會以句編號（#n）顯示。</p>
-          </div>
-        )}
-        {fileError && <p className="mt-2 text-sm text-red-600" role="alert">{fileError}</p>}
-        <Slot name="new.inputTabs" props={{ tab, extra, setExtra }} />
-      </section>
+          )}
+          {fileError && <p className="mt-3 text-sm text-bad-text" role="alert">{fileError}</p>}
+          <Slot name="new.inputTabs" props={{ tab, extra, setExtra }} />
+        </div>
+      </FormSection>
 
-      <section className="space-y-2 rounded-lg border bg-white p-5 text-sm">
-        <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} />
-          <span>逐字稿完成後自動產生摘要、待辦與決議
-            <span className="block text-xs text-slate-500">取消勾選則只產生逐字稿，之後可在結果頁按「產生摘要」。</span></span>
-        </label>
-        {tab !== "paste" && (
-          <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={keepAudio} onChange={(e) => setKeepAudio(e.target.checked)} />
-            <span>處理完成後保留音檔
-              <span className="block text-xs text-slate-500">取消勾選則完成後自動刪除本機音檔（處理失敗時會保留以便重試）。</span></span>
+      <FormSection title="會議資訊" desc="標題預設取自檔名；日期預設為今天。">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="meeting-title" className="label">標題 <span className="text-bad-text" aria-hidden="true">*</span></label>
+            <input id="meeting-title" className="field" value={title} maxLength={100} placeholder={tab === "paste" ? "預設為「逐字稿 日期」" : "預設為檔名"}
+              onChange={(e) => { titleTouched.current = true; setTitle(e.target.value); }} />
+          </div>
+          <div>
+            <label htmlFor="meeting-date" className="label">日期</label>
+            <input id="meeting-date" type="date" className="field" value={date} onChange={(e) => setDate(e.target.value)} required />
+          </div>
+          <div className="sm:col-span-2">
+            <ParticipantsField value={participants} onChange={setParticipants} />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="處理選項">
+        <div className="space-y-4">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="check mt-0.5" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} />
+            <span className="text-sm font-medium">逐字稿完成後自動產生摘要、待辦與決議
+              <span className="hint mt-0.5 block font-normal">取消勾選則只產生逐字稿，之後可在結果頁按「產生摘要」。</span></span>
           </label>
-        )}
-        <Slot name="new.options" props={{ tab, extra, setExtra }} />
-      </section>
+          {tab !== "paste" && (
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="check mt-0.5" checked={keepAudio} onChange={(e) => setKeepAudio(e.target.checked)} />
+              <span className="text-sm font-medium">處理完成後保留音檔
+                <span className="hint mt-0.5 block font-normal">取消勾選則完成後自動刪除本機音檔（處理失敗時會保留以便重試）。</span></span>
+            </label>
+          )}
+          <Slot name="new.options" props={{ tab, extra, setExtra }} />
+        </div>
+      </FormSection>
 
       <PrivacyNotice audio={tab !== "paste"} />
 
-      {error && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
+      {error && <Banner tone="danger" role="alert">{error}</Banner>}
 
-      <button type="submit" disabled={submitting || !hasInput}
-        className="rounded-md bg-indigo-600 px-6 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">
-        {submitting ? "送出中…" : "送出"}
-      </button>
+      <div className="flex flex-col-reverse items-stretch gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
+        {!hasInput && !submitting && <span className="hint sm:mr-2">{missingHint}</span>}
+        <button type="submit" disabled={submitting || !hasInput} className="btn-primary sm:min-w-[7rem]">
+          {submitting ? "送出中…" : "送出"}
+        </button>
+      </div>
     </form>
+  );
+}
+
+/** 表單區塊：桌面左欄放標題與說明，右欄放欄位；手機上下堆疊。區塊之間以細線分隔。 */
+function FormSection({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-4 border-t pt-8 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        {desc && <p className="mt-1 text-[13px] leading-5 text-ink-soft">{desc}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }

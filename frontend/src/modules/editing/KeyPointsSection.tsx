@@ -5,7 +5,8 @@
  */
 import { patchSummary as apiPatchSummary } from "./api";
 import AddText from "./AddText";
-import { btnDanger, DisabledNote, ErrorAlert, LockBadge } from "./Badges";
+import { IconTrash } from "../../components/icons";
+import { DisabledNote, ErrorAlert, iconDelete, LockBadge } from "./Badges";
 import EditableText from "./EditableText";
 import { checkKeyPoint, LIMITS } from "./rules";
 import { SourceButton } from "../../components/ActionTable";
@@ -45,23 +46,26 @@ export default function KeyPointsEditable() {
     <Section title="重點">
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
-      {m.summary?.edited_by_user && <p className="mb-2 text-xs text-slate-500"><LockBadge /> 人工修改，重新產生時會保留</p>}
+      {m.summary?.edited_by_user && <p className="mb-3 text-[13px] text-ink-soft"><LockBadge /> 人工修改，重新產生時會保留</p>}
       {points.length > 0 ? (
-        <ul className="list-disc space-y-2 pl-5">
+        <ul className="max-w-[42rem] space-y-3">
           {points.map((p, i) => (
             // 以位置當 key：重點沒有 id，且整份取代後位置就是身分
-            <li key={i}>
-              <EditableText value={p.text} label={`重點 ${i + 1}`} check={checkKeyPoint} onSave={(v) => edit(i, v)}
-                disabled={busy} disabledReason={ed.reason}>
-                {p.text}
-                {p.source_idx !== null && <>　<SourceButton src={p} hasTimestamps={m.has_timestamps} onJump={jumpTo} /></>}
-              </EditableText>{" "}
-              <button type="button" className={btnDanger} onClick={() => remove(i)} aria-label={`刪除重點 ${i + 1}`}
-                disabled={busy || atMin} title={atMin ? `至少要保留 ${LIMITS.keyPointsMin} 項重點` : undefined}>刪除</button>
+            <li key={i} className="group flex items-start gap-3">
+              <span aria-hidden="true" className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-steel-400" />
+              <div className="min-w-0 flex-1 text-[15px] leading-7">
+                <EditableText value={p.text} label={`重點 ${i + 1}`} check={checkKeyPoint} onSave={(v) => edit(i, v)}
+                  disabled={busy} disabledReason={ed.reason}>
+                  {p.text}
+                  {p.source_idx !== null && <>{" "}<SourceButton src={p} hasTimestamps={m.has_timestamps} onJump={jumpTo} /></>}
+                </EditableText>
+              </div>
+              <button type="button" className={iconDelete} onClick={() => remove(i)} aria-label={`刪除重點 ${i + 1}`}
+                disabled={busy || atMin} title={atMin ? `至少要保留 ${LIMITS.keyPointsMin} 項重點` : "刪除"}><IconTrash className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>
-      ) : <p className="text-slate-500">未擷取到</p>}
+      ) : <p className="text-ink-soft">未擷取到</p>}
       <AddText noun="重點" check={checkKeyPoint} onAdd={add} disabled={busy} disabledReason={ed.reason}
         limitReason={atMax ? `最多 ${LIMITS.keyPointsMax} 項重點` : null} />
     </Section>

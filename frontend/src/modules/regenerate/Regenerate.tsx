@@ -25,6 +25,6 @@ export function RegenerateButton({ meeting }: { meeting: Meeting }) {
   const { processing } = useResult();
   return (
     <RegenerateTrigger meeting={meeting} label={processing ? "重新產生中…" : "重新產生"}
-      className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40" />
+      className="btn-secondary" />
   );
 }

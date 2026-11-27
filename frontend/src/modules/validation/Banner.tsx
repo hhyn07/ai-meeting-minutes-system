@@ -1,4 +1,5 @@
 import type { Meeting } from "../../api/types";
+import Banner from "../../components/Banner";
 
 declare module "../../api/types" {
   interface Meeting {
@@ -16,16 +17,14 @@ export function showUnverifiedBanner(meeting: Pick<Meeting, "status" | "unverifi
   return meeting.status === "done" && typeof r === "number" && r > UNVERIFIED_BANNER_RATIO;
 }
 
-/** M01：多數待辦與決議找不到逐字稿來源時的提醒。純文字渲染；不依賴顏色傳達（有文字與圖示）。 */
+/** M01：多數待辦與決議找不到逐字稿來源時的提醒。純文字渲染；不依賴顏色傳達（有文字與圖示）。柔和琥珀、不用紅色。 */
 export default function UnverifiedBanner({ meeting }: { meeting: Meeting }) {
   const pct = Math.round((meeting.unverified_ratio ?? 0) * 100);
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note"
-      data-testid="unverified-banner">
-      <p className="font-medium">⚠ 多數項目的來源未能確認，請人工核對</p>
-      <p className="mt-1 text-xs">
-        待辦與決議中約 {pct}% 找不到對應的逐字稿原句（標示為「來源未確認」），內容可能不準確；請對照逐字稿檢查。
+    <Banner tone="warn" role="note" data-testid="unverified-banner" title="多數項目的來源未能確認，請人工核對">
+      <p className="text-[13px]">
+        待辦與決議中約 {pct}% 找不到對應的逐字稿原句（標示為「來源未確認」），內容可能不準確；請對照逐字稿逐項檢查，或直接修正。
       </p>
-    </div>
+    </Banner>
   );
 }

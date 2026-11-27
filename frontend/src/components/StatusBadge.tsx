@@ -8,17 +8,26 @@ export const STATUS_LABEL: Record<Status, string> = {
   done: "完成",
   failed: "失敗",
 };
-const STYLE: Record<Status, string> = {
-  queued: "bg-slate-100 text-slate-700",
-  transcribing: "bg-indigo-100 text-indigo-700",
-  summarizing: "bg-indigo-100 text-indigo-700",
-  transcribed: "bg-sky-100 text-sky-800",
-  done: "bg-green-100 text-green-700",
-  failed: "bg-red-100 text-red-700",
+
+/** 狀態 → 色調（全部低飽和）。處理中的三種狀態圓點會緩慢呼吸，其餘靜態。 */
+const TONE: Record<Status, { badge: string; dot: string }> = {
+  queued: { badge: "badge-neutral", dot: "bg-ink-faint" },
+  transcribing: { badge: "badge-proc", dot: "bg-proc-dot" },
+  summarizing: { badge: "badge-proc", dot: "bg-proc-dot" },
+  transcribed: { badge: "badge-neutral", dot: "bg-steel-500" },
+  done: { badge: "badge-ok", dot: "bg-ok-dot" },
+  failed: { badge: "badge-bad", dot: "bg-bad-dot" },
 };
 
 export const isProcessing = (s: Status) => s === "queued" || s === "transcribing" || s === "summarizing";
 
+/** 注意：不加 role="status"——頁面上的 role=status 保留給「重新產生中」橫幅（Regenerate.test 以它判斷）。 */
 export default function StatusBadge({ status }: { status: Status }) {
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
+  const t = TONE[status];
+  return (
+    <span className={t.badge}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${t.dot} ${isProcessing(status) && status !== "queued" ? "animate-softpulse" : ""}`} />
+      {STATUS_LABEL[status]}
+    </span>
+  );
 }

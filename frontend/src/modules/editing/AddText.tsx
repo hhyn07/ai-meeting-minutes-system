@@ -1,5 +1,6 @@
 /** 「新增重點」「新增決議」用的小表單：按鈕展開一個輸入框；Enter 新增、Esc 取消；失敗時保留草稿。 */
 import { useEffect, useRef, useState } from "react";
+import { IconPlus } from "../../components/icons";
 import { btn, btnPrimary, inputCls } from "./Badges";
 import type { Check } from "./rules";
 
@@ -42,11 +43,11 @@ export default function AddText({ noun, check, onAdd, disabled = false, disabled
     const off = disabled || Boolean(limitReason);
     return (
       <button type="button" ref={trigger} onClick={() => setOpen(true)} disabled={off}
-        title={off ? (disabledReason ?? limitReason ?? undefined) : undefined} className={`${btn} mt-2`}>新增{noun}</button>
+        title={off ? (disabledReason ?? limitReason ?? undefined) : undefined} className="btn-ghost btn-sm mt-3 -ml-2.5"><IconPlus className="h-3.5 w-3.5" />新增{noun}</button>
     );
   }
   return (
-    <div className="mt-2 flex flex-col gap-1">
+    <div className="mt-3 flex max-w-[42rem] flex-col gap-2 rounded-md border border-steel-300 bg-steel-50/70 p-2.5">
       <input ref={input} type="text" value={draft} aria-label={`新增${noun}`} disabled={saving} className={inputCls}
         aria-invalid={error ? true : undefined}
         onChange={(e) => { setDraft(e.target.value); setError(null); }}
@@ -54,11 +55,11 @@ export default function AddText({ noun, check, onAdd, disabled = false, disabled
           if (e.key === "Escape") { e.preventDefault(); close(); }
           else if (e.key === "Enter") { e.preventDefault(); void submit(); }
         }} />
-      <span className="flex gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void submit()} disabled={saving} className={btnPrimary}>{saving ? "新增中…" : "新增"}</button>
         <button type="button" onClick={close} disabled={saving} className={btn}>取消</button>
       </span>
-      {error && <span role="alert" className="text-sm text-red-700">{error}</span>}
+      {error && <span role="alert" className="text-sm text-bad-text">{error}</span>}
     </div>
   );
 }

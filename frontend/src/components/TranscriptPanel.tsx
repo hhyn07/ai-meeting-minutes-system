@@ -2,6 +2,7 @@ import { useState } from "react";
 import { transcriptUrl } from "../api";
 import { transcriptText } from "../format";
 import { useResult } from "../result/ResultContext";
+import { IconCopy, IconDownload } from "./icons";
 import Slot from "./Slot";
 
 /**
@@ -36,32 +37,38 @@ export default function TranscriptPanel() {
   else if (m.transcript_complete) note = "逐字稿已完成。";
   else note = "";
 
-  const btn = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50";
-  const off = "pointer-events-none opacity-40";
+  const off = "pointer-events-none opacity-45";
 
   return (
-    <div className="space-y-4">
-      {note && <p className="text-sm text-slate-600" aria-live="polite">{note}</p>}
+    <div className="space-y-5">
+      {note && <p className="text-sm text-ink-soft" aria-live="polite">{note}</p>}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={`${btn} ${has ? "" : off}`} disabled={!has} onClick={onCopy}>複製全文</button>
-        <a className={`${btn} ${has ? "" : off}`} href={has ? transcriptUrl(m.id, "txt", time) : undefined} download>下載 .txt</a>
-        <a className={`${btn} ${has && m.has_timestamps ? "" : off}`} href={has && m.has_timestamps ? transcriptUrl(m.id, "srt") : undefined}
-          download title={m.has_timestamps ? "" : "這份逐字稿沒有時間戳記"}>下載 .srt</a>
-        <label className={`flex items-center gap-1.5 text-sm text-slate-600 ${m.has_timestamps ? "" : "opacity-50"}`}>
-          <input type="checkbox" checked={time} disabled={!m.has_timestamps} onChange={(e) => setWithTime(e.target.checked)} />
+      <div className="flex flex-wrap items-center gap-2 border-b pb-4">
+        <button type="button" className={`btn-secondary btn-sm ${has ? "" : off}`} disabled={!has} onClick={onCopy}>
+          <IconCopy />複製全文
+        </button>
+        <a className={`btn-secondary btn-sm ${has ? "" : off}`} href={has ? transcriptUrl(m.id, "txt", time) : undefined} download>
+          <IconDownload />下載 .txt
+        </a>
+        <a className={`btn-secondary btn-sm ${has && m.has_timestamps ? "" : off}`}
+          href={has && m.has_timestamps ? transcriptUrl(m.id, "srt") : undefined}
+          download title={m.has_timestamps ? "" : "這份逐字稿沒有時間戳記"}>
+          <IconDownload />下載 .srt
+        </a>
+        <label className={`ml-1 flex items-center gap-2 text-[13px] text-ink-soft ${m.has_timestamps ? "" : "opacity-50"}`}>
+          <input type="checkbox" className="check" checked={time} disabled={!m.has_timestamps} onChange={(e) => setWithTime(e.target.checked)} />
           含時間戳記
         </label>
         <Slot name="result.transcript.toolbar" props={{ meeting: m }} />
-        {copyMsg && <span className="text-sm text-slate-600" role="status">{copyMsg}</span>}
+        {copyMsg && <span className="text-[13px] text-ink-soft" role="status">{copyMsg}</span>}
       </div>
 
       {has ? (
-        <ol className="space-y-1.5 text-sm">
+        <ol className="-mx-3 space-y-0.5">
           {segs.map((s) => <Slot key={s.idx} name="result.transcript.row" props={{ meeting: m, segment: s }} />)}
         </ol>
       ) : (
-        <p className="text-slate-500">{m.status === "failed" ? "沒有可顯示的逐字稿。" : "逐字稿還沒有內容。"}</p>
+        <p className="py-6 text-center text-ink-soft">{m.status === "failed" ? "沒有可顯示的逐字稿。" : "逐字稿還沒有內容。"}</p>
       )}
     </div>
   );

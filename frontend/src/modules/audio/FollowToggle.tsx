@@ -40,8 +40,8 @@ export default function FollowToggle() {
   }, [active, follow, playing]);
 
   return (
-    <label className="flex items-center gap-1.5 text-sm text-slate-600">
-      <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+    <label className="flex items-center gap-2 text-[13px] text-ink-soft">
+      <input type="checkbox" className="check" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
       跟隨播放位置
     </label>
   );

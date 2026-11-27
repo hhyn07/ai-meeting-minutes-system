@@ -6,13 +6,15 @@
 import { useState } from "react";
 import type { ActionItem } from "../../api/types";
 import { SourceButton } from "../../components/ActionTable";
+import { IconPencil, IconPlus, IconTrash } from "../../components/icons";
+import { actionCell, actionRow, actionTable, actionTbody, actionTh, actionThead } from "../../components/tableStyles";
 import Slot from "../../components/Slot";
 import { useResult } from "../../result/ResultContext";
 import Section from "../../result/Section";
 import ActionForm from "./ActionForm";
 import { createAction, deleteAction, patchAction, type ActionFields, type ActionPatch } from "./api";
-import { btn, btnDanger, DisabledNote, ErrorAlert, LockBadge, ManualLabel, NewBadge, btnPrimary } from "./Badges";
-import { isLocked, isManual, planUpdate } from "./rules";
+import { btnPrimary, DisabledNote, ErrorAlert, iconDelete, iconEdit, LockBadge, ManualLabel, NewBadge } from "./Badges";
+import { isLocked, isManual, planUpdate, UNASSIGNED } from "./rules";
 import { indexOfItem, insertItem, patchItem, removeItem, replaceItem } from "./state";
 import { nextTempId, useEditor } from "./useEditor";
 
@@ -77,81 +79,77 @@ export default function ActionsEditable() {
   };
 
   return (
-    <Section title="待辦事項">
+    <Section title="待辦事項" meta={items.length > 0 ? `已完成 ${items.filter((a) => a.is_done).length}/${items.length}` : undefined}>
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
-      {items.length === 0 && !adding && <p className="text-slate-500">未擷取到</p>}
+      {items.length === 0 && !adding && <p className="text-ink-soft">未擷取到</p>}
       {items.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="border-b bg-slate-50 text-slate-600">
-              <tr>
-                <th className="px-3 py-2 font-medium"><span className="sr-only">完成</span></th>
-                <th className="px-3 py-2 font-medium">負責人</th>
-                <th className="px-3 py-2 font-medium">事項</th>
-                <th className="px-3 py-2 font-medium">期限</th>
-                <th className="px-3 py-2 font-medium">{m.has_timestamps ? "來源時間" : "來源句"}</th>
-                <th className="px-3 py-2 font-medium"><span className="sr-only">操作</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((a) => {
-                const off = ed.disabled || ed.isPending(keyOf(a.id));
-                if (editingId === a.id) {
-                  return (
-                    <tr key={a.id} className="border-b bg-slate-50 last:border-0">
-                      <td colSpan={6} className="px-3 py-2">
-                        {/* sticky：表格較寬時（手機）表單固定在可視範圍內，不用橫向捲動才按得到儲存 */}
-                        <div className="sticky left-0 max-w-[calc(100vw-5rem)]">
-                          <ActionForm initial={a} submitLabel="儲存" onSubmit={(f) => save(a, f)} onCancel={() => setEditingId(null)} />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                }
+        <table className={actionTable}>
+          <thead className={actionThead}>
+            <tr>
+              <th className={actionTh}><span className="sr-only">完成</span></th>
+              <th className={actionTh}>負責人</th>
+              <th className={actionTh}>事項</th>
+              <th className={actionTh}>期限</th>
+              <th className={actionTh}>{m.has_timestamps ? "來源時間" : "來源句"}</th>
+              <th className={actionTh}><span className="sr-only">操作</span></th>
+            </tr>
+          </thead>
+          <tbody className={actionTbody}>
+            {items.map((a) => {
+              const off = ed.disabled || ed.isPending(keyOf(a.id));
+              if (editingId === a.id) {
                 return (
-                  <tr key={a.id} className="border-b last:border-0" data-testid={`action-${a.id}`}>
-                    <td className="px-3 py-2">
-                      <input type="checkbox" checked={a.is_done} aria-label={`標記完成：${a.task}`} disabled={off}
-                        onChange={(e) => void update(a, { is_done: e.target.checked })} className="h-4 w-4" />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">{a.owner}</td>
-                    <td className={`px-3 py-2 ${a.is_done ? "text-slate-400 line-through" : ""}`}>
-                      {a.task}
-                      {isLocked(a) && <LockBadge />}
-                      {a.is_new && <NewBadge />}
-                      {a.id > 0 && <Slot name="result.item.extraFields" props={{ meeting: m, item: a, kind: "action" }} />}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">{a.due || "-"}</td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      {isManual(a) ? <ManualLabel /> : <SourceButton src={a} hasTimestamps={m.has_timestamps} onJump={jumpTo} />}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2">
-                      <span className="flex gap-1">
-                        <button type="button" className={btn} disabled={off} aria-label={`編輯待辦：${a.task}`}
-                          title={ed.disabled ? ed.reason ?? undefined : undefined} onClick={() => setEditingId(a.id)}>編輯</button>
-                        {a.is_new && (
-                          <button type="button" className={btnPrimary} disabled={off} aria-label={`確認新待辦：${a.task}`}
-                            onClick={() => void update(a, { is_new: false })}>確認</button>
-                        )}
-                        <button type="button" className={btnDanger} disabled={off} aria-label={`刪除待辦：${a.task}`}
-                          onClick={() => remove(a)}>刪除</button>
-                      </span>
+                  <tr key={a.id} className={`${actionRow} bg-steel-50/70`}>
+                    <td colSpan={6} className={actionCell.editing}>
+                      <ActionForm initial={a} submitLabel="儲存" onSubmit={(f) => save(a, f)} onCancel={() => setEditingId(null)} />
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              }
+              return (
+                <tr key={a.id} className={`group ${actionRow}`} data-testid={`action-${a.id}`}>
+                  <td className={actionCell.check}>
+                    <input type="checkbox" checked={a.is_done} aria-label={`標記完成：${a.task}`} disabled={off}
+                      onChange={(e) => void update(a, { is_done: e.target.checked })} className="check" />
+                  </td>
+                  <td className={`${actionCell.owner} ${a.owner === UNASSIGNED ? "italic text-ink-faint" : ""}`}>{a.owner}</td>
+                  <td className={actionCell.task}>
+                    {/* 完成的待辦：文字淡化加刪除線（低調，仍可閱讀） */}
+                    {a.is_done ? <span className="text-ink-soft line-through decoration-ink-faint">{a.task}</span> : a.task}
+                    {isLocked(a) && <LockBadge />}
+                    {a.is_new && <NewBadge />}
+                    {a.id > 0 && <Slot name="result.item.extraFields" props={{ meeting: m, item: a, kind: "action" }} />}
+                  </td>
+                  <td className={actionCell.due}>{a.due || "—"}</td>
+                  <td className={actionCell.source}>
+                    {isManual(a) ? <ManualLabel /> : <SourceButton src={a} hasTimestamps={m.has_timestamps} onJump={jumpTo} />}
+                  </td>
+                  <td className={actionCell.ops}>
+                    <span className="inline-flex items-center gap-1">
+                      {a.is_new && (
+                        <button type="button" className={btnPrimary} disabled={off} aria-label={`確認新待辦：${a.task}`}
+                          onClick={() => void update(a, { is_new: false })}>確認</button>
+                      )}
+                      <button type="button" className={iconEdit} disabled={off} aria-label={`編輯待辦：${a.task}`}
+                        title={ed.disabled ? ed.reason ?? undefined : "編輯"} onClick={() => setEditingId(a.id)}><IconPencil className="h-4 w-4" /></button>
+                      <button type="button" className={iconDelete} disabled={off} aria-label={`刪除待辦：${a.task}`} title="刪除"
+                        onClick={() => remove(a)}><IconTrash className="h-4 w-4" /></button>
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
       {adding ? (
-        <div className="mt-3 rounded-md border bg-slate-50 p-3">
+        <div className="mt-4 rounded-lg border border-steel-300 bg-steel-50/70 p-4">
           <ActionForm initial={{ owner: "", task: "", due: null }} submitLabel="新增" onSubmit={create} onCancel={() => setAdding(false)} />
         </div>
       ) : (
-        <button type="button" className={`${btn} mt-3`} disabled={ed.disabled} title={ed.disabled ? ed.reason ?? undefined : undefined}
-          onClick={() => setAdding(true)}>新增待辦</button>
+        <button type="button" className="btn-ghost btn-sm mt-3 -ml-2.5" disabled={ed.disabled} title={ed.disabled ? ed.reason ?? undefined : undefined}
+          onClick={() => setAdding(true)}><IconPlus className="h-3.5 w-3.5" />新增待辦</button>
       )}
     </Section>
   );

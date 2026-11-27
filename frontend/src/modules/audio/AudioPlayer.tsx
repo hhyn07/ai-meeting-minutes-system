@@ -1,5 +1,5 @@
 /**
- * M03 音檔播放器（槽位 result.topbar）。固定在頁面頂端；手機寬度縮成精簡列（只留播放／暫停、時間、進度）。
+ * M03 音檔播放器（槽位 result.topbar，UI 重構起位於標題列下方）。捲動時黏在畫面頂端；手機寬度縮成精簡列（只留播放／暫停、時間、進度）。
  *
  * - 提供 ResultContext.seek(sec)（經 setSeeker）：從某秒開始播放。來源標籤與逐字稿句子的跳轉都經由它。
  * - 播放時把「目前播到哪一句」發布到 playback store，並以最多每秒一次的頻率更新 ResultContext.currentSec。
@@ -7,6 +7,7 @@
  * - 拖曳進度條時瀏覽器會對 /api/meetings/{id}/audio 送 Range 請求（後端回 206）。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IconPause, IconPlay, IconSkipBack, IconSkipForward } from "../../components/icons";
 import { fmtTs } from "../../format";
 import { useResult } from "../../result/ResultContext";
 import type { MeetingProps } from "../../slots";
@@ -18,7 +19,9 @@ const SKIP_SEC = 10;
 const LOAD_FAILED = "音檔載入失敗，可能已被刪除或伺服器暫時無法使用。";
 const AUTOPLAY_BLOCKED = "瀏覽器阻擋了自動播放，請按播放鍵。";
 
-const iconBtn = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600";
+// 注意：播放鈕的 class 不可含 "hidden"（AudioPlayer.test 以此確認手機版仍看得到它）
+const skipBtn = "btn-icon h-9 w-9 rounded-full";
+const playBtn = "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover";
 
 export default function AudioPlayer({ meeting }: MeetingProps) {
   const { setCurrentSec, setSeeker } = useResult();
@@ -117,7 +120,7 @@ export default function AudioPlayer({ meeting }: MeetingProps) {
 
   return (
     <div role="region" aria-label="音檔播放器"
-      className="sticky top-0 z-20 rounded-lg border bg-white/95 px-3 py-2 shadow-sm backdrop-blur">
+      className="sticky top-0 z-20 rounded-lg border bg-white px-3 py-2.5 shadow-raised sm:px-4">
       <audio
         ref={audioRef}
         src={audioUrl(meeting.id)}
@@ -143,25 +146,25 @@ export default function AudioPlayer({ meeting }: MeetingProps) {
         onError={() => { setPlaying(false); playback.setPlaying(false); setMessage(LOAD_FAILED); }}
       />
       <div className="flex items-center gap-2 sm:gap-3">
-        <button type="button" className={`${iconBtn} hidden sm:inline-flex`} aria-label={`倒退 ${SKIP_SEC} 秒`}
-          onClick={() => moveTo(pos - SKIP_SEC)}><span aria-hidden="true">↺</span></button>
-        <button type="button" className={iconBtn} aria-label={playing ? "暫停" : "播放"} onClick={onToggle}>
-          <span aria-hidden="true">{playing ? "❚❚" : "▶"}</span>
+        <button type="button" className={`${skipBtn} hidden sm:inline-flex`} aria-label={`倒退 ${SKIP_SEC} 秒`} title={`倒退 ${SKIP_SEC} 秒`}
+          onClick={() => moveTo(pos - SKIP_SEC)}><IconSkipBack className="h-[18px] w-[18px]" /></button>
+        <button type="button" className={playBtn} aria-label={playing ? "暫停" : "播放"} onClick={onToggle}>
+          {playing ? <IconPause className="h-4 w-4" /> : <IconPlay className="ml-0.5 h-4 w-4" />}
         </button>
-        <button type="button" className={`${iconBtn} hidden sm:inline-flex`} aria-label={`快轉 ${SKIP_SEC} 秒`}
-          onClick={() => moveTo(pos + SKIP_SEC)}><span aria-hidden="true">↻</span></button>
-        <span className="w-24 shrink-0 text-center font-mono text-xs text-slate-600" aria-hidden="true">{timeText}</span>
+        <button type="button" className={`${skipBtn} hidden sm:inline-flex`} aria-label={`快轉 ${SKIP_SEC} 秒`} title={`快轉 ${SKIP_SEC} 秒`}
+          onClick={() => moveTo(pos + SKIP_SEC)}><IconSkipForward className="h-[18px] w-[18px]" /></button>
+        <span className="w-[5.75rem] shrink-0 text-center text-xs tabular-nums text-ink-soft" aria-hidden="true">{timeText}</span>
         <input type="range" aria-label="播放進度" aria-valuetext={`${fmtTs(pos)}，共 ${fmtTs(dur)}`}
-          className="min-w-0 flex-1 accent-indigo-600" min={0} max={dur > 0 ? dur : 0} step={0.1}
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary" min={0} max={dur > 0 ? dur : 0} step={0.1}
           value={Math.min(pos, dur > 0 ? dur : 0)} disabled={!(dur > 0)}
           onChange={(e) => moveTo(Number(e.target.value))} />
         <select aria-label="播放速度" value={rate} onChange={(e) => setRate(Number(e.target.value))}
-          className="hidden rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs sm:block">
+          className="field field-sm hidden w-auto py-1 text-xs sm:block">
           {RATES.map((r) => <option key={r} value={r}>{r}×</option>)}
         </select>
       </div>
       {message && (
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-red-700" role="alert">
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-bad-text" role="alert">
           {message}
           {message === LOAD_FAILED && (
             <button type="button" className="underline"
