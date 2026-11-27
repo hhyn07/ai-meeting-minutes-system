@@ -29,7 +29,7 @@ export function OverviewSection() {
   const { meeting: m } = useResult();
   return (
     <Section title="摘要">
-      {m.summary ? <p className="max-w-[42rem] whitespace-pre-line text-[15.5px] leading-[1.9] text-ink">{m.summary.overview}</p> : <Empty />}
+      {m.summary ? <p className="max-w-[60rem] whitespace-pre-line text-base leading-8 text-ink">{m.summary.overview}</p> : <Empty />}
     </Section>
   );
 }
@@ -42,11 +42,11 @@ export function KeyPointsSection() {
   return (
     <Section title="重點">
       {points.length > 0 ? (
-        <ul className="max-w-[42rem] space-y-3">
+        <ul className="max-w-[60rem] space-y-2">
           {points.map((p, i) => (
             <li key={i} className="flex gap-3">
               <span aria-hidden="true" className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-steel-400" />
-              <div className="min-w-0 text-[15px] leading-7">
+              <div className="min-w-0 text-base leading-7">
                 {p.text}
                 {p.source_idx !== null && <>{" "}<SourceButton src={p} hasTimestamps={m.has_timestamps} onJump={jumpTo} /></>}
               </div>
@@ -79,9 +79,9 @@ export function DecisionsSection() {
   return (
     <Section title="決議事項">
       {m.decisions && m.decisions.length > 0 ? (
-        <ul className="max-w-[42rem] space-y-3">
+        <ul className="max-w-[60rem] space-y-2">
           {m.decisions.map((d) => (
-            <li key={d.id} className="border-l-2 border-steel-300 pl-4 text-[15px] leading-7">
+            <li key={d.id} className="border-l-2 border-steel-300 pl-4 text-base leading-7">
               {d.content}{" "}<SourceButton src={d} hasTimestamps={m.has_timestamps} onJump={jumpTo} />
             </li>
           ))}
@@ -109,7 +109,7 @@ export function StatusBanner() {
   const { meeting: m, busy, run, readOnly, health } = useResult();
   const failed = m.status === "failed";
   return (
-    <div className="rounded-lg border bg-white px-5 py-5 sm:px-6">
+    <div className="rounded-xl border border-line-strong bg-white px-4 py-4 sm:px-5">
       <ProgressBar status={m.status} failedStage={m.failed_stage} inputType={m.input_type} wantSummary={m.want_summary}
         chunksDone={m.chunks_done} chunksTotal={m.chunks_total} />
       {m.status === "queued" && <p className="mt-5 text-sm text-ink-soft">排隊中，前面的會議轉寫完成後會輪到這場。</p>}

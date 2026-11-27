@@ -40,10 +40,10 @@ export default function TranscriptPanel() {
   const off = "pointer-events-none opacity-45";
 
   return (
-    <div className="space-y-5">
-      {note && <p className="text-sm text-ink-soft" aria-live="polite">{note}</p>}
+    <div className="space-y-3">
+      {note && <p className="text-[15px] text-ink-soft" aria-live="polite">{note}</p>}
 
-      <div className="flex flex-wrap items-center gap-2 border-b pb-4">
+      <div className="flex flex-wrap items-center gap-2 border-b pb-3">
         <button type="button" className={`btn-secondary btn-sm ${has ? "" : off}`} disabled={!has} onClick={onCopy}>
           <IconCopy />複製全文
         </button>

@@ -30,17 +30,17 @@ export function segmentClass(state: SegmentState, clickable: boolean, withSpeake
     state === "highlight" ? "border-ink bg-yellow-100"
       : state === "active" ? "border-primary bg-steel-100"
         : `border-transparent ${clickable ? "hover:bg-steel-50" : ""}`;
-  return `grid ${cols} items-baseline gap-x-3 rounded-lg border-l-[3px] px-3 py-2.5 transition-colors sm:gap-x-4 ${clickable ? "cursor-pointer" : ""} ${tone}`;
+  return `grid ${cols} items-baseline gap-x-3 rounded-lg border-l-[3px] px-3 py-1.5 transition-colors sm:gap-x-4 ${clickable ? "cursor-pointer" : ""} ${tone}`;
 }
 
 export function SegmentBody({ segment: s, time, withSpeakers }: { segment: Segment; time: ReactNode; withSpeakers: boolean }) {
   return (
     <>
       {time}
-      {s.speaker && <span className="col-start-2 text-[13px] font-bold leading-6 text-steel-700">{s.speaker}</span>}
-      <p className={`col-start-2 text-[15px] leading-7 text-ink ${withSpeakers ? "sm:col-start-3" : ""}`}>{s.text}</p>
+      {s.speaker && <span className="col-start-2 text-sm font-bold leading-6 text-steel-700">{s.speaker}</span>}
+      <p className={`col-start-2 text-base leading-7 text-ink ${withSpeakers ? "sm:col-start-3" : ""}`}>{s.text}</p>
     </>
   );
 }
 
-export const timeCellClass = "text-left text-[13px] font-semibold tabular-nums text-steel-600";
+export const timeCellClass = "text-left text-sm font-semibold tabular-nums text-steel-600";

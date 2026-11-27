@@ -123,10 +123,10 @@ export default function NewMeeting() {
   const missingHint = tab === "upload" ? "請先選擇音檔" : tab === "record" ? "請先完成錄音" : "請貼上逐字稿或選擇逐字稿檔案";
 
   return (
-    <form onSubmit={onSubmit} className="max-w-5xl space-y-12">
+    <form onSubmit={onSubmit} className="space-y-4">
       <div>
-        <h1 className="page-title-xl !text-[clamp(2.75rem,8vw,6.5rem)]">新增<br className="hidden sm:block" />會議記錄</h1>
-        <p className="mt-6 max-w-xl text-[15px] leading-7 text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
+        <h1 className="page-title-xl">新增會議記錄</h1>
+        <p className="mt-1.5 max-w-3xl text-base text-ink-soft">轉好的逐字稿會立刻顯示、可下載，不必等摘要；摘要、待辦與決議隨後產生。</p>
       </div>
 
       {!llmConfigured && needsKey && (
@@ -136,8 +136,10 @@ export default function NewMeeting() {
         </Banner>
       )}
 
+      <div className="grid items-start gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div>
       <FormSection title="會議內容" desc="選擇要處理的來源。音檔支援拖放。">
-        <div role="tablist" aria-label="輸入方式" className="seg mb-5">
+        <div role="tablist" aria-label="輸入方式" className="seg mb-3">
           {tabs.map(([k, label, Icon]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setFileError(null); }}
               className="seg-item">
@@ -156,7 +158,7 @@ export default function NewMeeting() {
           {tab === "record" && <Recorder onChange={onRecorded} />}
           {tab === "paste" && (
             <div className="space-y-3">
-              <textarea className="field min-h-[16rem] resize-y text-[15px] leading-7" value={tText} disabled={Boolean(tFile)} onChange={(e) => setTText(e.target.value)}
+              <textarea className="field min-h-[12rem] resize-y text-base leading-7" value={tText} disabled={Boolean(tFile)} onChange={(e) => setTText(e.target.value)}
                 placeholder={"直接貼上逐字稿。可含 [mm:ss] 時間，也可以是「名字：內容」的對話格式。"} aria-label="逐字稿內容" />
               {tFile ? (
                 <FileCard file={tFile} accept={transcriptAccept} onReplace={onPickTranscript} onRemove={() => onPickTranscript(null)}
@@ -177,8 +179,10 @@ export default function NewMeeting() {
         </div>
       </FormSection>
 
+      </div>
+      <div className="space-y-5">
       <FormSection title="會議資訊" desc="標題預設取自檔名；日期預設為今天。">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="meeting-title" className="label">標題 <span className="text-bad-text" aria-hidden="true">*</span></label>
             <input id="meeting-title" className="field" value={title} maxLength={100} placeholder={tab === "paste" ? "預設為「逐字稿 日期」" : "預設為檔名"}
@@ -195,7 +199,7 @@ export default function NewMeeting() {
       </FormSection>
 
       <FormSection title="處理選項">
-        <div className="space-y-4">
+        <div className="space-y-3">
           <label className="flex items-start gap-3">
             <input type="checkbox" className="check mt-0.5" checked={summarize} onChange={(e) => setSummarize(e.target.checked)} />
             <span className="text-sm font-medium">逐字稿完成後自動產生摘要、待辦與決議
@@ -216,23 +220,25 @@ export default function NewMeeting() {
 
       {error && <Banner tone="danger" role="alert">{error}</Banner>}
 
-      <div className="flex flex-col-reverse items-stretch gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-end">
+      <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
         {!hasInput && !submitting && <span className="hint sm:mr-2">{missingHint}</span>}
         <button type="submit" disabled={submitting || !hasInput} className="btn-primary sm:min-w-[7rem]">
           {submitting ? "送出中…" : "送出"}
         </button>
       </div>
+      </div>
+      </div>
     </form>
   );
 }
 
-/** 表單區塊：桌面左欄放標題與說明，右欄放欄位；手機上下堆疊。區塊之間以細線分隔。 */
+/** 表單區塊：頂部粗墨線＋標題與說明同一行，內容緊接在下，不留左欄空白。 */
 function FormSection({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 border-t-[3px] border-ink pt-6 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[14rem_minmax(0,1fr)]">
-      <div>
+    <section className="space-y-3 border-t-[3px] border-ink pt-2.5">
+      <div className="flex flex-wrap items-baseline gap-x-3">
         <h2 className="marked font-display text-lg font-extrabold tracking-tight">{title}</h2>
-        {desc && <p className="mt-1 text-[13px] leading-5 text-ink-soft">{desc}</p>}
+        {desc && <p className="text-sm text-ink-soft">{desc}</p>}
       </div>
       <div className="min-w-0">{children}</div>
     </section>

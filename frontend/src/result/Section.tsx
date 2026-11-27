@@ -18,18 +18,18 @@ interface Props {
  */
 export default function Section({ title, description, meta, hideTitle = false, children }: Props) {
   return (
-    <section className="border-t border-line py-9 first:border-t-0 first:pt-0 last:pb-0">
+    <section className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
       <div className={hideTitle ? "sr-only" : "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"}>
-        <h2 className="marked font-display text-2xl font-extrabold tracking-tight text-ink">{title}</h2>
-        {meta && <span className="text-[13px] tabular-nums text-ink-soft">{meta}</span>}
+        <h2 className="marked font-display text-xl font-extrabold tracking-tight text-ink">{title}</h2>
+        {meta && <span className="text-sm tabular-nums text-ink-soft">{meta}</span>}
       </div>
       {description && !hideTitle && <p className="mt-1 text-[13px] text-ink-soft">{description}</p>}
-      <div className={hideTitle ? "" : "mt-4"}>{children}</div>
+      <div className={hideTitle ? "" : "mt-3"}>{children}</div>
     </section>
   );
 }
 
 /** 文件「紙面」：摘要與逐字稿分頁共用的白色外框。 */
 export function Paper({ children }: { children: ReactNode }) {
-  return <div className="rounded-sm border-x border-b border-line-strong border-t-[6px] border-t-ink bg-white px-5 py-7 sm:px-10 sm:py-10">{children}</div>;
+  return <div className="rounded-sm border-x border-b border-line-strong border-t-[6px] border-t-ink bg-white px-4 py-5 sm:px-7 sm:py-6">{children}</div>;
 }

@@ -48,12 +48,12 @@ export default function KeyPointsEditable() {
       <ErrorAlert message={ed.error} />
       {m.summary?.edited_by_user && <p className="mb-3 text-[13px] text-ink-soft"><LockBadge /> 人工修改，重新產生時會保留</p>}
       {points.length > 0 ? (
-        <ul className="max-w-[42rem] space-y-3">
+        <ul className="max-w-[60rem] space-y-2">
           {points.map((p, i) => (
             // 以位置當 key：重點沒有 id，且整份取代後位置就是身分
             <li key={i} className="group flex items-start gap-3">
               <span aria-hidden="true" className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-steel-400" />
-              <div className="min-w-0 flex-1 text-[15px] leading-7">
+              <div className="min-w-0 flex-1 text-base leading-7">
                 <EditableText value={p.text} label={`重點 ${i + 1}`} check={checkKeyPoint} onSave={(v) => edit(i, v)}
                   disabled={busy} disabledReason={ed.reason}>
                   {p.text}

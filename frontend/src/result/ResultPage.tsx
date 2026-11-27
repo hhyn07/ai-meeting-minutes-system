@@ -192,21 +192,21 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
   return (
     <ResultContext.Provider value={ctx}>
       {/* 桌面：左欄釘住（標題、資訊、操作、分頁），右欄是播放器與內容；手機：由上而下 */}
-      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-14 xl:grid-cols-[19rem_minmax(0,1fr)]">
-        <aside className="space-y-7 lg:sticky lg:top-14 lg:self-start">
-          <header className="space-y-6">
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-x-8 xl:grid-cols-[17.5rem_minmax(0,1fr)]">
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+          <header className="space-y-4">
             {!readOnly && (
               <Link to="/" className="inline-flex items-center gap-0.5 text-[13px] font-bold text-ink-soft hover:text-primary">
                 <IconChevronLeft />返回列表
               </Link>
             )}
             <div className="min-w-0">
-              <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2">
                 <StatusBadge status={m.status} />
                 {m.is_demo && <span className="badge-neutral">示範會議</span>}
               </div>
-              <h1 className="page-title break-words !text-[clamp(2rem,4.4vw,2.6rem)] lg:!text-[2.15rem] xl:!text-[2.4rem]">{m.title}</h1>
-              <p className="mt-5 space-y-1.5 border-t-[3px] border-ink pt-4 text-sm text-ink-soft [&>span]:block">
+              <h1 className="page-title break-words !text-[1.6rem]">{m.title}</h1>
+              <p className="mt-3 space-y-1 border-t-[3px] border-ink pt-3 text-[15px] text-ink-soft [&>span]:block">
                 <span>日期　<span className="font-semibold text-ink">{m.meeting_date}</span></span>
                 <span>參與者　<span className="font-semibold text-ink">{m.participants.length ? m.participants.join("、") : "未填"}</span></span>
               </p>
@@ -217,13 +217,13 @@ export default function ResultPage({ readOnly = false, load = getMeeting }: Prop
             </div>
           </header>
 
-          <div role="tablist" className="seg lg:flex lg:w-full lg:flex-col lg:[&>button]:justify-between lg:[&>button]:py-3">
+          <div role="tablist" className="seg lg:flex lg:w-full lg:flex-col lg:[&>button]:justify-between lg:[&>button]:py-2">
             {tabBtn("transcript", "逐字稿", m.transcript.length > 0 ? `${m.transcript.length} 句` : undefined)}
             {tabBtn("summary", "摘要與待辦", m.status === "done" || (m.status === "summarizing" && m.summary) ? undefined : m.status === "transcribed" ? "未產生" : "尚未完成")}
           </div>
         </aside>
 
-        <div className="mt-8 min-w-0 space-y-6 lg:mt-0">
+        <div className="mt-4 min-w-0 space-y-4 lg:mt-0">
           <Slot name="result.topbar" props={slotProps} />
 
           {editing && !readOnly && (

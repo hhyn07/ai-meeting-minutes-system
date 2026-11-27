@@ -73,19 +73,19 @@ export default function MeetingList() {
   const page = Math.floor(offset / PAGE) + 1;
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="min-w-0">
-          <h1 className="page-title-xl">會議<br className="hidden sm:block" />紀錄</h1>
-          <p className="mt-6 max-w-md text-[15px] leading-7 text-ink-soft">逐字稿、摘要、待辦與決議都集中在這裡，每一項都能對回原始逐字稿。</p>
-          <Link to="/new" className="btn-primary mt-6 hidden sm:inline-flex lg:hidden"><IconPlus />新增會議</Link>
+          <h1 className="page-title-xl">會議紀錄</h1>
+          <p className="mt-1.5 max-w-2xl text-base text-ink-soft">逐字稿、摘要、待辦與決議都集中在這裡，每一項都能對回原始逐字稿。</p>
+          <Link to="/new" className="btn-primary mt-3 hidden sm:inline-flex lg:hidden"><IconPlus />新增會議</Link>
         </div>
         <Ribbon items={items} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-[3px] border-ink pt-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-[3px] border-ink pt-3">
         <div className="flex items-center gap-2">
-          <label htmlFor="status-filter" className="text-[13px] font-semibold text-ink-soft">狀態</label>
+          <label htmlFor="status-filter" className="text-sm font-semibold text-ink-soft">狀態</label>
           <select id="status-filter" value={status} onChange={(e) => { setOffset(0); setStatus(e.target.value); }}
             className="field field-sm w-auto min-w-[8.5rem] pr-8">
             <option value="">全部</option>
@@ -106,7 +106,7 @@ export default function MeetingList() {
       {!loaded ? (
         <ul className="border-b-[3px] border-ink" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="space-y-2.5 border-t-2 border-line-strong px-1 py-7 first:border-t-0">
+            <li key={i} className="space-y-2.5 border-t-2 border-line-strong px-1 py-4 first:border-t-0">
               <div className="h-4 w-2/5 animate-softpulse rounded bg-steel-100" />
               <div className="h-3 w-3/5 animate-softpulse rounded bg-steel-50" />
             </li>
@@ -120,19 +120,19 @@ export default function MeetingList() {
             const busy = isProcessing(m.status);
             const [yy = "", mm = "", dd = ""] = m.meeting_date.split("-");
             return (
-              <li key={m.id} className="relative grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-t-2 border-line-strong px-2 py-6 transition-colors first:border-t-0 hover:bg-marker-soft sm:grid-cols-[6.5rem_minmax(0,1fr)_8rem_6rem_2.25rem] sm:gap-x-6 sm:px-3 sm:py-7">
+              <li key={m.id} className="relative grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t-2 border-line-strong px-2 py-3 transition-colors first:border-t-0 hover:bg-marker-soft sm:grid-cols-[4.75rem_minmax(0,1fr)_8rem_6rem_2.25rem] sm:gap-x-5 sm:px-3 sm:py-2.5">
                 {/* 日期：大字數字就是這一列的「刻度」（完整日期在下方文字） */}
                 <div aria-hidden="true" className="row-span-2 self-start text-ink sm:row-span-1 sm:self-center">
-                  <span className="block font-display text-[44px] font-extrabold leading-[0.9] tracking-[-0.04em] sm:text-[64px]">{dd}</span>
-                  <span className="mt-1.5 block text-xs font-bold tracking-wider text-steel-700">{yy}/{mm}</span>
+                  <span className="block font-display text-[34px] font-extrabold leading-[0.9] tracking-[-0.04em] sm:text-[40px]">{dd}</span>
+                  <span className="mt-1 block text-xs font-bold tracking-wider text-steel-700">{yy}/{mm}</span>
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {/* 整列可點：連結的 ::after 鋪滿整列；刪除鈕與徽章以 relative z-10 浮在上面 */}
-                    <Link to={`/meetings/${m.id}`} className="text-[18px] font-extrabold leading-7 text-ink after:absolute sm:text-[22px] after:inset-0 ">{m.title}</Link>
+                    <Link to={`/meetings/${m.id}`} className="text-[19px] font-extrabold leading-7 text-ink after:absolute after:inset-0 ">{m.title}</Link>
                     <span className="relative z-10 inline-flex"><Slot name="list.rowBadges" props={{ meeting: m }} /></span>
                   </div>
-                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] text-ink-soft">
+                  <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-[15px] text-ink-soft">
                     <span>{m.meeting_date}</span>
                     <span className="min-w-0 truncate">參與者 {m.participants.length ? m.participants.join("、") : "未填"}</span>
                   </p>
@@ -140,7 +140,7 @@ export default function MeetingList() {
                 {/* 窄螢幕：狀態與待辦進度併成一列；sm 以上各自一欄（contents）。欄寬固定，狀態更新時版面不跳動 */}
                 <div className="col-span-2 col-start-2 row-start-2 flex items-center gap-4 sm:contents">
                   <div className="sm:justify-self-start"><StatusBadge status={m.status} /></div>
-                  <div className="text-[13px] text-ink-soft">
+                  <div className="text-sm text-ink-soft">
                     {m.action_total > 0 && (
                       <div className="flex items-center gap-2 sm:block sm:space-y-1" title={`待辦完成 ${m.action_done}/${m.action_total}`}>
                         <span className="tabular-nums">待辦 {m.action_done}/{m.action_total}</span>
@@ -219,9 +219,9 @@ function Ribbon({ items }: { items: MeetingListItem[] }) {
     m.status === "failed" ? "bg-bad-dot" : isProcessing(m.status) ? "bg-primary animate-softpulse"
       : m.status === "transcribed" ? "bg-steel-400" : m.action_total > 0 && m.action_done === m.action_total ? "bg-marker" : "bg-ink";
   return (
-    <div aria-hidden="true" className="flex h-32 items-end gap-1.5 sm:h-40 sm:gap-2">
+    <div aria-hidden="true" className="flex h-14 items-end gap-1 sm:h-16">
       {chrono.map((m) => (
-        <span key={m.id} className={`w-2.5 rounded-full sm:w-3 ${tone(m)}`}
+        <span key={m.id} className={`w-2 rounded-full ${tone(m)}`}
           style={{ height: `${Math.round(22 + (m.action_total / max) * 78)}%` }} />
       ))}
     </div>

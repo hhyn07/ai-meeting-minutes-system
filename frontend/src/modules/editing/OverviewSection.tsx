@@ -26,7 +26,7 @@ export default function OverviewEditable() {
     <Section title="摘要">
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
-      <div className="group max-w-[42rem] whitespace-pre-wrap text-[15.5px] leading-[1.9]" data-testid="overview">
+      <div className="group max-w-[60rem] whitespace-pre-wrap text-base leading-8" data-testid="overview">
         <EditableText value={s.overview} label="概要" check={checkOverview} onSave={save} multiline
           disabled={ed.disabled || ed.isPending("overview")} disabledReason={ed.reason} />
         {s.edited_by_user && <LockBadge />}

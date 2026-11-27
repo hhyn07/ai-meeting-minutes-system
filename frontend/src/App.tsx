@@ -29,7 +29,7 @@ export default function App() {
         跳到主要內容
       </a>
       {/* 桌面：釘在左側的直式側欄（墨色底，聲波沿邊緣向右長出）；手機：頂欄 */}
-      <header className="relative z-30 bg-ink text-white lg:sticky lg:top-0 lg:h-screen lg:w-[5.75rem] lg:shrink-0">
+      <header className="relative z-30 bg-ink text-white lg:sticky lg:top-0 lg:h-screen lg:w-[5rem] lg:shrink-0">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-end justify-between overflow-hidden px-2 lg:flex-col lg:items-start lg:px-0 lg:py-2">
           {WAVE.map((h, i) => <span key={i} className="wave-bar" style={{ "--h": h, animationDelay: `${i * 7}ms` } as CSSProperties} />)}
         </div>
@@ -59,7 +59,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full min-w-0 max-w-[88rem] flex-1 px-4 py-8 sm:px-8 sm:py-12 lg:px-14 lg:py-14">
+      <main id="main" className="mx-auto w-full min-w-0 max-w-[88rem] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
         <Routes>
           {routes.map((r) => {
             const Page = r.component;

@@ -35,12 +35,12 @@ export default function OpenQuestionsSection() {
   const questions = openQuestionsOf(m);
   return (
     <Section title="待確認事項" description="以下事項在逐字稿中沒有結論，需要與會者之後確認。">
-      <ul className="max-w-[42rem] space-y-3" data-testid="open-questions">
+      <ul className="max-w-[60rem] space-y-2" data-testid="open-questions">
         {questions.map((q, i) => (
           <li key={i} className="flex gap-3">
             {/* 空心圓＝尚未有結論（重點是實心圓） */}
             <span aria-hidden="true" className="mt-[10px] h-2 w-2 shrink-0 rounded-full border-[1.5px] border-steel-500" />
-            <div className="min-w-0 text-[15px] leading-7">
+            <div className="min-w-0 text-base leading-7">
               {q.text}{" "}<SourceButton src={q} hasTimestamps={m.has_timestamps} onJump={jumpTo} />
             </div>
           </li>

@@ -9,7 +9,7 @@
     scroll-padding-top: 6rem;
   }
   body {
-    @apply bg-canvas font-sans text-[15px] leading-6 text-ink antialiased;
+    @apply bg-canvas font-sans text-[16px] leading-6 text-ink antialiased;
   }
   :focus-visible {
     outline: 2px solid theme("colors.primary.DEFAULT");
@@ -34,7 +34,7 @@
 @layer components {
   /* 頁面標題：Bricolage 的粗體＋緊字距。中文走 Noto Sans TC 900。 */
   .page-title {
-    @apply font-display text-[clamp(2rem,5.2vw,3.1rem)] font-extrabold leading-[1.08] tracking-[-0.02em] text-ink;
+    @apply font-display text-[clamp(1.6rem,3vw,2.1rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink;
   }
   /* 螢光筆底線：標題與「重點」共用的記號語言（黃＝請看這裡） */
   .marked {
@@ -44,7 +44,7 @@
 
   /* Buttons：primary 每個畫面最多一個，帶「壓下去」的硬陰影；其餘保持平面 */
   .btn {
-    @apply inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border-[1.5px] border-transparent px-4 text-sm font-semibold transition-[transform,box-shadow,background-color,border-color] disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-3.5;
+    @apply inline-flex h-10 shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border-[1.5px] border-transparent px-4 text-[15px] font-semibold transition-[transform,box-shadow,background-color,border-color] disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-3.5;
   }
   .btn-primary {
     @apply btn border-ink bg-primary text-white shadow-press hover:-translate-x-px hover:-translate-y-px hover:bg-primary-hover hover:shadow-press-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none disabled:hover:bg-primary;
@@ -62,7 +62,7 @@
     @apply btn border-transparent text-bad-text hover:bg-bad-bg disabled:hover:bg-transparent;
   }
   .btn-sm {
-    @apply h-8 gap-1 px-2.5 text-[13px] sm:h-8 sm:px-2.5;
+    @apply h-8 gap-1 px-2.5 text-sm sm:h-8 sm:px-2.5;
   }
   .btn-icon {
     @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-steel-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent;
@@ -73,7 +73,7 @@
     @apply flex w-full gap-1 rounded-xl border-[1.5px] border-line-strong bg-white p-1 sm:inline-flex sm:w-auto;
   }
   .seg-item {
-    @apply flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold text-ink-soft transition-colors hover:bg-steel-50 hover:text-ink sm:flex-none;
+    @apply flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-[15px] font-semibold text-ink-soft transition-colors hover:bg-steel-50 hover:text-ink sm:flex-none;
   }
   .seg-item[aria-selected="true"] {
     @apply bg-primary text-white hover:bg-primary hover:text-white;
@@ -81,16 +81,16 @@
 
   /* Inputs */
   .field {
-    @apply w-full rounded-lg border-[1.5px] border-line-strong bg-white px-3 py-2 text-[15px] text-ink transition-colors placeholder:text-ink-faint hover:border-steel-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-canvas disabled:text-ink-soft aria-[invalid=true]:border-bad-dot;
+    @apply w-full rounded-lg border-[1.5px] border-line-strong bg-white px-3 py-1.5 text-[16px] text-ink transition-colors placeholder:text-ink-faint hover:border-steel-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-canvas disabled:text-ink-soft aria-[invalid=true]:border-bad-dot;
   }
   .field-sm {
     @apply px-2.5 py-1.5 text-sm;
   }
   .label {
-    @apply mb-1.5 block text-[13px] font-semibold text-ink;
+    @apply mb-1 block text-sm font-semibold text-ink;
   }
   .hint {
-    @apply text-xs leading-5 text-ink-soft;
+    @apply text-[13px] leading-5 text-ink-soft;
   }
 
   /* Checkbox：原生 input（保留鍵盤與螢幕閱讀器行為），只換外觀 */
@@ -134,6 +134,6 @@
   }
   /* 首頁巨型標題 */
   .page-title-xl {
-    @apply font-display text-[clamp(3.25rem,10vw,8.5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink;
+    @apply font-display text-[clamp(2rem,3.6vw,3rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink;
   }
 }

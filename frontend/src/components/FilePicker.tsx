@@ -11,10 +11,10 @@ export function DropZone({ accept, onFile, title, hint }: {
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFile(e.dataTransfer.files?.[0] ?? null); }}
-      className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-[1.5px] border-dashed px-6 py-12 text-center transition-colors focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15 ${over ? "border-primary bg-marker-soft" : "border-line-strong bg-white hover:border-primary hover:bg-steel-50"}`}>
+      className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-[1.5px] border-dashed px-6 py-7 text-center transition-colors focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15 ${over ? "border-primary bg-marker-soft" : "border-line-strong bg-white hover:border-primary hover:bg-steel-50"}`}>
       <input type="file" accept={accept} className="sr-only"
         onChange={(e) => { onFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
-      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-marker text-ink"><IconUpload className="h-5 w-5" /></span>
+      <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-xl bg-marker text-ink"><IconUpload className="h-5 w-5" /></span>
       <span className="font-display text-lg font-extrabold text-ink">{title}</span>
       <span className="text-[13px] text-ink-soft">或 <span className="font-medium text-steel-700 underline underline-offset-2">選擇檔案</span></span>
       <span className="mt-2 text-xs text-ink-soft">{hint}</span>

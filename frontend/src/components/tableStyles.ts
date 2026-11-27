@@ -9,15 +9,15 @@
  * 仍是 <table>/<tr>/<td>（測試與螢幕閱讀器都依賴這個結構），只用 display 轉換。
  * 注意：table 設為 block 時，tbody 也必須是 block，否則 grid 列會被包進匿名表格儲存格而縮排。
  */
-export const actionTable = "block w-full text-left text-sm md:table md:border-collapse";
+export const actionTable = "block w-full text-left text-[15px] md:table md:border-collapse";
 export const actionThead = "hidden md:table-header-group";
 export const actionTbody = "block md:table-row-group";
 export const actionTh = "whitespace-nowrap border-b px-3 pb-2 text-xs font-medium text-ink-soft";
 export const actionRow =
-  "grid grid-cols-[auto_auto_auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 border-b py-3.5 last:border-b-0 md:table-row md:py-0 md:transition-colors md:hover:bg-steel-50/60";
-const td = "md:table-cell md:px-3 md:py-3.5 md:align-top";
+  "grid grid-cols-[auto_auto_auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 border-b py-2.5 last:border-b-0 md:table-row md:py-0 md:transition-colors md:hover:bg-steel-50/60";
+const td = "md:table-cell md:px-3 md:py-2 md:align-top";
 export const actionCell = {
-  check: `${td} col-start-1 row-start-1 pt-0.5 md:pt-3.5`,
+  check: `${td} col-start-1 row-start-1 pt-0.5 md:pt-2`,
   task: `${td} col-span-3 col-start-2 row-start-1 min-w-0 leading-6 md:w-full`,
   owner: `${td} col-start-2 row-start-2 text-ink-soft before:text-ink-faint before:content-['負責人：'] md:whitespace-nowrap md:text-ink md:before:content-none`,
   due: `${td} col-start-3 row-start-2 text-ink-soft before:text-ink-faint before:content-['期限：'] md:whitespace-nowrap md:before:content-none`,

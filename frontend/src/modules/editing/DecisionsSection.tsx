@@ -59,12 +59,12 @@ export default function DecisionsEditable() {
       <DisabledNote reason={ed.reason} />
       <ErrorAlert message={ed.error} />
       {items.length > 0 ? (
-        <ul className="max-w-[42rem] space-y-3">
+        <ul className="max-w-[60rem] space-y-2">
           {items.map((d) => {
             const off = ed.disabled || ed.isPending(keyOf(d.id));
             return (
               <li key={d.id} data-testid={`decision-${d.id}`} className="group flex items-start gap-3 border-l-2 border-steel-300 pl-4">
-                <div className="min-w-0 flex-1 text-[15px] leading-7">
+                <div className="min-w-0 flex-1 text-base leading-7">
                   <EditableText value={d.content} label={`決議：${d.content}`} check={checkContent}
                     onSave={(v) => update(d, { content: v })} disabled={off} disabledReason={ed.reason}>
                     {d.content}
