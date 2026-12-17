@@ -155,11 +155,14 @@ def run_meeting(meeting_id: str) -> None:
             db.set_status(meeting_id, "transcribed", clear_error=True)
         _finish_audio_retention(meeting_id)
     except StageError as e:
+        # 失敗原因原本只寫進資料庫、畫面才看得到，終端機一片安靜；這裡一律印出（訊息與畫面上顯示的相同）
+        log.error("會議 %s 在「%s」階段失敗：%s", meeting_id, e.stage, e.message)
         db.fail_meeting(meeting_id, e.stage, e.message)
     except Exception as e:  # noqa: BLE001 — 保底，避免狀態卡在處理中
         log.exception("未預期錯誤 %s", meeting_id)
         m = db.get_meeting(meeting_id)
         stage = "summarizing" if m and m["transcript_complete"] else "transcribing"
+        log.error("會議 %s 在「%s」階段失敗：%s", meeting_id, stage, _short(e))
         db.fail_meeting(meeting_id, stage, _short(e))
 
 
