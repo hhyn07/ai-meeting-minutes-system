@@ -8,8 +8,31 @@ from fastapi import APIRouter, FastAPI
 from . import baseline, config, db, errors, plugins, routes
 from .services import maintenance
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.basicConfig(level=getattr(logging, config.LOG_LEVEL, logging.INFO),
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
+
+
+def _sdk_version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("google-genai")
+    except Exception:  # noqa: BLE001
+        return "未安裝"
+
+
+def log_effective_config() -> None:
+    """啟動時印出實際生效的模型與路徑（只印是否有金鑰，不印金鑰本身），一眼看出 .env 有沒有生效。"""
+    stt_model = config.stt_model()
+    if config.is_transcribe_model(stt_model):
+        path = "Interactions API（專用轉寫模型）"
+    else:
+        path = "generate_content（JSON schema）"
+    log.info("設定｜摘要模型=%s｜STT 模型=%s（%s）｜思考等級=%s｜逐字時間戳記=%s｜金鑰已設定=%s｜FAKE_LLM=%s｜google-genai=%s",
+             config.GEMINI_MODEL, stt_model, path, config.GEMINI_THINKING_LEVEL or "模型預設",
+             config.STT_WORD_TIMESTAMPS, bool(config.GEMINI_API_KEY), config.FAKE_LLM, _sdk_version())
+    if config.is_live_transcribe_model(stt_model):
+        log.error("STT 模型 %s 是即時串流用，無法處理錄音檔；請改用 gemini-transcribe-1", stt_model)
 
 
 @asynccontextmanager
@@ -21,6 +44,7 @@ async def lifespan(_: FastAPI):
     removed = maintenance.cleanup_orphans()
     if removed:
         log.info("已清除 %d 個殘留檔案", removed)
+    log_effective_config()
     if config.FAKE_LLM:
         log.warning("FAKE_LLM 已開啟：語音轉文字與摘要都不呼叫 Gemini，回傳 app/samples/ 的固定內容（僅供開發與示範）")
     elif not config.GEMINI_API_KEY:

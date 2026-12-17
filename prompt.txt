@@ -230,3 +230,10 @@ Docker 好了沒？下一步是要做甚麼
 ==================================================
 依「UI/UX Redesign — AI Meeting Intelligence」提示詞重構前端：保留現有路由、API、槽位、Mock、Demo 與測試，只改視覺與互動呈現。
 詳見 docs/modules/UI-Redesign/README.md、docs/changes/2026-11-27-ui-redesign.md
+
+==================================================
+2026-12-14 #44
+==================================================
+Google Dashboard 回 404（金鑰已填）：查 gemini-4-hydrogen／gemini-transcribe-1 是否可用，並修到整個流程跑得通。
+結論：兩個模型都存在；根因是 make_client() 未指定 api_version，SDK 3.x 預設 v1（2.x 為 v1beta），transcribe-1 需要 v1beta。
+詳見 docs/changes/2026-12-14-gemini-api-version-404.md

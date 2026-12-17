@@ -7,13 +7,14 @@
 import logging
 import re
 import threading
+import time
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from .. import config
 from ..schemas import STTOutput, STTSegment
-from . import gemini
+from . import gemini, stt_words
 
 log = logging.getLogger(__name__)
 
@@ -161,6 +162,74 @@ def _call_gemini(audio_bytes: bytes, hint: str) -> str:
     return gemini.response_text(resp)
 
 
+# ---------- 專用轉寫模型（gemini-transcribe-1）：Interactions API ----------
+
+def _file_state(f) -> str:
+    st = getattr(f, "state", None)
+    return str(getattr(st, "name", st) or "").upper()
+
+
+def _transcribe_config() -> dict:
+    cfg: dict = {}
+    if config.STT_LANGUAGE_CODES:
+        cfg["language_codes"] = list(config.STT_LANGUAGE_CODES)
+    if config.STT_WORD_TIMESTAMPS:
+        cfg["mode"] = {"type": "verbatim", "timestamp_granularities": ["word"]}
+    # 不使用 custom_vocabulary：官方規定不能與逐字時間戳記同時使用（API 會直接拒絕）
+    return cfg
+
+
+def _call_transcribe(path: Path):
+    """上傳音檔到 Files API → interactions.create → 刪除上傳的檔案。回傳 Interaction 物件。"""
+    client = gemini.make_client()
+    if not hasattr(client, "interactions"):
+        raise gemini.GeminiError(
+            "已安裝的 google-genai 套件太舊，沒有 Interactions API（gemini-transcribe-1 需要）。"
+            "請執行 pip install -U \"google-genai>=2.34.0\"；Docker 請用 docker compose build --no-cache backend")
+    up = client.files.upload(file=str(path))
+    try:
+        for _ in range(60):                       # 音檔剛上傳可能還在處理，最多等 60 秒
+            if _file_state(up) != "PROCESSING":
+                break
+            time.sleep(1)
+            up = client.files.get(name=up.name)
+        if _file_state(up) == "FAILED":
+            raise gemini.GeminiError("Gemini 無法處理這段音檔（Files API 狀態 FAILED）")
+        kwargs = {}
+        cfg = _transcribe_config()
+        if cfg:
+            kwargs["generation_config"] = {"transcription_config": cfg}
+        return client.interactions.create(
+            model=config.stt_model(),
+            input=[{"type": "audio", "uri": up.uri, "mime_type": up.mime_type}],
+            **kwargs,
+        )
+    finally:
+        try:
+            client.files.delete(name=up.name)     # 不在 Google 端留存會議音檔
+        except Exception as e:  # noqa: BLE001
+            log.debug("刪除上傳的音檔失敗（%s），略過", type(e).__name__)
+
+
+def _segments_from_interaction(interaction) -> list[STTSegment]:
+    """Interaction → STTSegment 清單（start 為相對於這一段開頭的秒數字串；沒有時間時留空，之後依字數均分）。"""
+    status = str(getattr(interaction, "status", "") or "")
+    if status and "complet" not in status.lower():
+        raise gemini.GeminiError(f"Gemini 轉寫未完成（狀態：{status[:40]}）")
+    words = stt_words.extract_words(interaction)
+    if words and any(w["start"] is not None for w in words):
+        return [STTSegment(start="" if st is None else f"{st:.2f}", text=text)
+                for st, text in stt_words.group_words(words)]
+    text = getattr(interaction, "output_text", None) or ""
+    if config.STT_WORD_TIMESTAMPS and text.strip():
+        log.warning("gemini-transcribe-1 沒有回傳逐字時間戳記，改用字數比例估算時間（來源跳轉會不準）")
+    return [STTSegment(start="", text=t) for t in stt_words.split_sentences(text)]
+
+
+def _transcribe_dedicated(path: Path) -> list[STTSegment]:
+    return _segments_from_interaction(_call_transcribe(path))
+
+
 def transcribe_chunk(path: Path, offset: float, duration: float, hint: str = "") -> list[dict]:
     """轉寫一段音訊（約 STT_CHUNK_MIN 分鐘）。回傳 [{start, end, text}]，時間以整份音檔為基準。
 
@@ -171,15 +240,29 @@ def transcribe_chunk(path: Path, offset: float, duration: float, hint: str = "")
         from . import fake_llm
         return build_segments(fake_llm.stt_items(), offset, duration, convert=lambda t: t)
     gemini.require_key()
+    model = config.stt_model()
+    started = time.monotonic()
+    if config.is_live_transcribe_model(model):
+        raise gemini.GeminiError(f"{model} 是即時串流用的模型，不能處理錄音檔；請改用 gemini-transcribe-1")
+    if config.is_transcribe_model(model):
+        # 專用轉寫模型：不收 system prompt／JSON schema，輸出是純文字＋逐字標註，另走 Interactions API
+        items = gemini.call_with_backoff(lambda: _transcribe_dedicated(path),
+                                         backoffs=gemini.STT_BACKOFF, label=f"STT {model}")
+        out = build_segments(items, offset, duration)
+        log.info("STT 完成（%s，Interactions）：%d 句，%.1f 秒", model, len(out), time.monotonic() - started)
+        return out
     data = path.read_bytes()
     last_err = ""
     for attempt in range(2):
-        text = gemini.call_with_backoff(lambda: _call_gemini(data, hint), backoffs=gemini.STT_BACKOFF)
+        text = gemini.call_with_backoff(lambda: _call_gemini(data, hint), backoffs=gemini.STT_BACKOFF,
+                                        label=f"STT {model}")
         try:
             out = STTOutput.model_validate_json(_strip_fence(text))
         except ValidationError as e:
             last_err = "; ".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors())[:300]
             log.warning("Gemini 逐字稿輸出驗證失敗（第 %d 次）：%s", attempt + 1, last_err)
             continue
-        return build_segments(out.segments, offset, duration)
+        segs = build_segments(out.segments, offset, duration)
+        log.info("STT 完成（%s，generate_content）：%d 句，%.1f 秒", model, len(segs), time.monotonic() - started)
+        return segs
     raise gemini.GeminiError(f"Gemini 逐字稿輸出格式不合格：{last_err}")
