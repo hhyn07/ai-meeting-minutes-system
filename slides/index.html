@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 會議記錄系統｜氛圍編碼之理論基礎</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* 配色與字體取自專案 frontend/tailwind.config.js、src/index.css（「錄音室」視覺） */
+    :root {
+      --canvas: #F1F0FA;
+      --ink: #15133A; --ink-soft: #57557F; --ink-faint: #7F7DA6;
+      --line: #DDDBF0; --line-strong: #B7B4DC;
+      --primary: #2E25D4;
+      --marker: #FFD42E; --marker-soft: #FFF0A6;
+      --steel-100: #E9E7FF; --steel-500: #5E55E8;
+      --ok-bg: #E2F6EC; --ok-text: #0B6B4D;
+      --warn-bg: #FFF3C9; --warn-text: #7A5200;
+      --bad-bg: #FFE9E4; --bad-text: #A2251A; --bad-dot: #F0452F;
+      --sans: "Hanken Grotesk", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      --display: "Bricolage Grotesque", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    }
+    html, body, .reveal-viewport { background: var(--canvas); }
+    .reveal { font-family: var(--sans); color: var(--ink); font-size: 38px; }
+    .reveal .slides { text-align: left; }
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: var(--display); color: var(--ink); font-weight: 800;
+      letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 0.5em; text-transform: none;
+    }
+    .reveal h1 { font-size: 2.6em; }
+    .reveal h2 { font-size: 1.55em; }
+    .reveal h3 { font-size: 1.0em; font-weight: 700; margin-bottom: 0.3em; }
+    /* 中文需要較寬的字距與行距，否則會顯得擁擠 */
+    .reveal p, .reveal li, .reveal td, .reveal th { line-height: 1.7; letter-spacing: 0.04em; }
+    .reveal h1, .reveal h2 { letter-spacing: 0.01em; }
+    .reveal h3 { letter-spacing: 0.03em; }
+    .comm .card { padding: 0.45em 0.7em; }
+    .comm .small { font-size: 0.58em; }
+    .comm .quote { font-size: 0.6em; }
+    .quote { font-weight: 600; font-size: 0.66em; color: var(--ink); margin: 0.5em 0 0.35em;
+      border-left: 4px solid var(--marker); padding-left: 0.6em; }
+    .reveal ul { margin: 0; padding-left: 1.1em; }
+    .reveal ol { margin: 0; padding-left: 1.4em; }
+    .reveal ol li::marker { color: var(--primary); font-weight: 700; }
+    .reveal li { margin: 0.25em 0; }
+    .reveal li::marker { color: var(--primary); }
+    .reveal code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.82em;
+      background: var(--steel-100); color: #2A21B0; padding: 0.05em 0.35em; border-radius: 5px; }
+    .reveal a { color: var(--primary); }
+
+    /* 螢光筆底線（專案的 .marked） */
+    .marked { background-image: linear-gradient(transparent 62%, var(--marker) 62%, var(--marker) 92%, transparent 92%); }
+    .eyebrow { font-weight: 700; font-size: 0.55em; letter-spacing: 0.14em; color: var(--primary); text-transform: uppercase; margin-bottom: 0.6em; }
+    .muted { color: var(--ink-soft); }
+    .small { font-size: 0.7em; }
+    .tiny { font-size: 0.55em; color: var(--ink-faint); }
+
+    /* 卡片：專案按鈕的「壓下去」硬陰影 */
+    .card { background: #fff; border: 1.5px solid var(--ink); border-radius: 12px; padding: 0.6em 0.8em; box-shadow: 3px 3px 0 var(--ink); }
+    .card.soft { border-color: var(--line-strong); box-shadow: none; }
+    .card h3 { margin-top: 0; }
+    .grid { display: grid; gap: 0.7em; }
+    .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+    .split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.9em; align-items: center; }
+    .split h2 { font-size: 1.25em; }
+    .split ul.small, .split ol.small { font-size: 0.62em; }
+    .chip { display: inline-block; font-size: 0.6em; font-weight: 700; padding: 0.15em 0.6em; border-radius: 999px; background: var(--steel-100); color: #2A21B0; margin-right: 0.3em; }
+    .chip.marker { background: var(--marker); color: var(--ink); }
+    .chip.bad { background: var(--bad-bg); color: var(--bad-text); }
+    .chip.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .num { font-family: var(--display); font-weight: 800; font-size: 2.1em; color: var(--primary); line-height: 1; }
+
+    /* 截圖框 */
+    .shot { width: 100%; border: 1.5px solid var(--ink); border-radius: 10px; box-shadow: 4px 4px 0 var(--ink); background: #fff; display: block; }
+    .shot-cap { font-size: 0.5em; color: var(--ink-faint); margin-top: 0.5em; }
+
+    /* 封面的聲波條（專案的 animate-wave） */
+    .wave { display: flex; align-items: flex-end; gap: 8px; height: 90px; margin-bottom: 0.8em; }
+    .wave span { width: 14px; border-radius: 4px; background: var(--primary); transform-origin: bottom; animation: wave 900ms cubic-bezier(0.2,0.9,0.25,1) both; }
+    .wave span:nth-child(3n) { background: var(--marker); }
+    @keyframes wave { from { transform: scaleY(0.08); } to { transform: scaleY(1); } }
+
+    /* 流程與時間線 */
+    .flow { display: flex; align-items: stretch; gap: 0.4em; }
+    .flow .card { flex: 1; text-align: center; font-size: 0.8em; }
+    .flow .arrow { align-self: center; color: var(--primary); font-weight: 800; }
+    .timeline { border-left: 3px solid var(--primary); padding-left: 0.9em; }
+    .timeline .t { margin: 0 0 0.45em; font-size: 0.62em; white-space: nowrap; }
+    .timeline .d { font-family: var(--display); font-weight: 800; color: var(--primary); display: inline-block; width: 4.4em; }
+    table.tbl { border-collapse: collapse; width: 100%; font-size: 0.6em; background: #fff; }
+    .tbl th, .tbl td { border: 1px solid var(--line-strong); padding: 0.6em 0.9em; text-align: left; vertical-align: top; }
+    .tbl th { background: var(--steel-100); font-weight: 700; }
+    .qr { width: 300px; height: 300px; border: 1.5px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink); background: #fff; padding: 14px; }
+    /* 頁碼：參考 Lilith 期中簡報，放在投影片底部正中央，純文字「3 / 16」（由下方 script 更新） */
+    .reveal .slides > .pageno {
+      position: absolute; left: 0; right: 0; bottom: 16px; top: auto;
+      text-align: center; font-size: 16px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+      color: var(--ink-faint); pointer-events: none; z-index: 10;
+    }
+    .reveal .progress { color: var(--primary); }
+    .reveal .controls { color: var(--primary); }
+  </style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+  <!-- 1 封面 -->
+  <section>
+    <div class="wave" aria-hidden="true">
+      <span style="height:30%;animation-delay:0ms"></span><span style="height:65%;animation-delay:60ms"></span>
+      <span style="height:100%;animation-delay:120ms"></span><span style="height:55%;animation-delay:180ms"></span>
+      <span style="height:80%;animation-delay:240ms"></span><span style="height:40%;animation-delay:300ms"></span>
+      <span style="height:90%;animation-delay:360ms"></span><span style="height:60%;animation-delay:420ms"></span>
+      <span style="height:35%;animation-delay:480ms"></span>
+    </div>
+    <div class="eyebrow">氛圍編碼之理論基礎｜期末專題</div>
+    <h1><span class="marked">AI 會議記錄系統</span></h1>
+    <p class="muted" style="font-size:0.9em">音檔、錄音或逐字稿 → 摘要、待辦、決議，每一條都能點回原句</p>
+    <p style="margin-top:1.6em;font-size:0.75em">組員：黃郁寧　張家華</p>
+  </section>
+
+  <!-- 2 動機 -->
+  <section>
+    <div class="eyebrow">動機</div>
+    <h2>開完會，最累的是<span class="marked">整理紀錄</span></h2>
+    <div class="grid g3" style="margin-top:0.8em">
+      <div class="card"><h3>花時間</h3><p class="small muted">一小時的會，聽打、整理要再花一兩個小時</p></div>
+      <div class="card"><h3>找不到出處</h3><p class="small muted">「誰說要做的？什麼時候說的？」紀錄上看不出來</p></div>
+      <div class="card"><h3>直接丟給 LLM</h3><p class="small muted">整理得很快，但負責人、期限可能是編出來的，也無法核對</p></div>
+    </div>
+  </section>
+
+  <!-- 3 定位 -->
+  <section>
+    <div class="eyebrow">專案定位</div>
+    <h2>和「把逐字稿丟給 LLM」的差別</h2>
+    <div class="flow" style="margin:0.6em 0 0.9em">
+      <div class="card soft">音檔／錄音／<br>貼上逐字稿</div><div class="arrow">→</div>
+      <div class="card soft">逐字稿<br><span class="tiny">先產出、可下載</span></div><div class="arrow">→</div>
+      <div class="card soft">摘要・重點・待確認<br>待辦・決議</div><div class="arrow">→</div>
+      <div class="card soft">人工校正<br>匯出 Markdown</div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><span class="chip marker">追溯</span><h3>每條結論都能點回原句</h3><p class="small muted">有音檔時從那一句開始播放</p></div>
+      <div class="card"><span class="chip">保護</span><h3>人工修改不會被洗掉</h3><p class="small muted">重新產生採「合併」而不是覆蓋</p></div>
+      <div class="card"><span class="chip bad">寧缺勿濫</span><h3>沒有依據就不採信</h3><p class="small muted">負責人、期限在逐字稿找不到就清掉</p></div>
+    </div>
+  </section>
+
+  <!-- 4 架構 -->
+  <section>
+    <div class="eyebrow">系統架構</div>
+    <h2>前後端分離，一行 docker compose up 啟動</h2>
+    <div class="grid g3" style="margin-top:0.6em">
+      <div class="card"><h3>前端</h3><p class="small">React 18 + TypeScript<br>Vite + Tailwind</p><p class="tiny">槽位（slots）＋模組自動載入<br>Mock 模式不需後端</p></div>
+      <div class="card"><h3>後端</h3><p class="small">FastAPI + SQLite</p><p class="tiny">擴充點（hooks）＋外掛自動載入<br>命名遷移、ffmpeg 切段</p></div>
+      <div class="card"><h3>AI</h3><p class="small">Google Gemini</p><p class="tiny">語音轉文字＋結構化摘要<br>FAKE_LLM：不需金鑰的開發模式</p></div>
+    </div>
+    <p class="small muted" style="margin-top:0.9em">隱私：使用 Gemini 時，音檔與逐字稿會送到 Google；介面固定顯示提示，敏感會議不要用免費方案。</p>
+  </section>
+
+  <!-- 5 功能①：建立會議 -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">功能展示 ①</div>
+        <h2>建立會議：<span class="marked">三種輸入</span></h2>
+        <ul class="small">
+          <li>上傳音檔（mp3／m4a／wav），或直接在瀏覽器錄音</li>
+          <li>貼上或上傳逐字稿（.txt／.srt／.vtt），可帶說話者</li>
+          <li>長音檔每 10 分鐘切一段，<b>轉好一段就先顯示</b></li>
+          <li>沒有金鑰也能按「載入示範會議」</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="assets/shot-new.png" alt="新增會議頁面截圖" /><div class="shot-cap">新增會議頁</div></div>
+    </div>
+  </section>
+
+  <!-- 6 功能②：摘要 -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">功能展示 ②</div>
+        <h2>結果頁：<span class="marked">摘要一頁看完</span></h2>
+        <ul class="small">
+          <li>概要、重點、<b>待確認事項</b>、待辦、決議</li>
+          <li>每一項都有來源標籤（時間或句編號）</li>
+          <li>找不到來源的標「來源未確認」，不假裝</li>
+          <li>匯出 Markdown、逐字稿 .txt／.srt</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="assets/shot-summary.png" alt="結果頁摘要截圖" /><div class="shot-cap">結果頁：摘要分頁</div></div>
+    </div>
+  </section>
+
+  <!-- 7 功能③：來源追溯 -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">功能展示 ③</div>
+        <h2>點來源，<span class="marked">回到原句</span></h2>
+        <ul class="small">
+          <li>點任一來源標籤 → 切到逐字稿、捲到那一句並標亮</li>
+          <li>有音檔時從那一句的時間開始播放</li>
+          <li>播放時逐字稿跟著標亮目前的句子</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="assets/shot-transcript.png" alt="逐字稿標亮來源句截圖" /><div class="shot-cap">逐字稿分頁：標亮來源句、上方播放器</div></div>
+    </div>
+  </section>
+
+  <!-- 8 功能④：編輯與重新產生 -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">功能展示 ④</div>
+        <h2>重新產生，<span class="marked">不蓋掉人工修改</span></h2>
+        <ul class="small">
+          <li>概要、重點、待辦、決議都能就地修改、新增、刪除</li>
+          <li>改過或手動新增的項目會<b>鎖定</b>（標「已修改」）</li>
+          <li>重新產生時：鎖定項保留、重複的不再出現、新的標「新產生」</li>
+          <li>重新產生失敗或中途重啟，原內容都不會動</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="assets/shot-edit.png" alt="編輯與重新產生後的結果截圖" /><div class="shot-cap">鎖定與「新產生」標記</div></div>
+    </div>
+  </section>
+
+  <!-- 9 功能⑤：語意驗證、示範模式 -->
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">功能展示 ⑤</div>
+        <h2>寧缺勿濫的<span class="marked">語意驗證</span></h2>
+        <ul class="small">
+          <li>負責人不在名單、也沒出現在逐字稿 →「未指定」</li>
+          <li>期限在逐字稿找不到依據 → 清空</li>
+          <li>重複的待辦、決議自動合併</li>
+          <li>多數來源未確認時，結果頁提醒人工核對</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="assets/shot-validate.png" alt="待辦表格截圖：未指定負責人、來源未確認" /><div class="shot-cap">示範會議：負責人「未指定」、找不到來源的標「來源未確認」</div></div>
+    </div>
+  </section>
+
+  <!-- 10 Demo -->
+  <section>
+    <div class="split" style="grid-template-columns:1.3fr 0.9fr">
+      <div>
+        <div class="eyebrow">Demo</div>
+        <h2>現場操作</h2>
+        <ol class="small">
+          <li>載入示範會議（不需金鑰）</li>
+          <li>點待辦的來源標籤 → 跳到原句並播放</li>
+          <li>修改一條待辦、新增一條、勾選一條完成</li>
+          <li>重新產生 → 三條都還在，新的標「新產生」</li>
+          <li>貼上一份 .srt 逐字稿 → 摘要 → 匯出 Markdown</li>
+        </ol>
+      </div>
+      <div style="text-align:center">
+        <img class="qr" src="assets/repo-qr.svg" alt="專案 GitHub repo 的 QR Code" />
+        <p class="tiny" style="margin-top:0.6em">github.com/hhyn07/ai-meeting-minutes-system</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 怎麼跟 AI 溝通（引號內是 prompt.txt 記錄的原話） -->
+  <section>
+    <div class="eyebrow">Vibe Coding｜<span style="text-transform:none">prompt.txt 依時間記錄了 43 則指令</span></div>
+    <h2>我們怎麼跟 <span class="marked">AI 溝通</span></h2>
+    <div class="grid g2 comm" style="margin-top:0.3em">
+      <div class="card">
+        <span class="chip">① 先讓 AI 讀懂專案</span>
+        <p class="quote">「詳細閱讀此 repo，告訴我該做什麼」</p>
+        <p class="small muted">AI 讀完規格書和程式，列出分工、待辦和會卡住的地方，我們再決定方向</p>
+      </div>
+      <div class="card">
+        <span class="chip">② 一開始就定好規矩</span>
+        <p class="quote">「要有 prompt.txt」「發生錯誤記錄在相對的 .md」「要 code review」</p>
+        <p class="small muted">之後每個 PR 都照這套流程做，不用每次重講</p>
+      </div>
+      <div class="card">
+        <span class="chip">③ 給目標和底線，不寫程式</span>
+        <p class="quote">「完成 M02 的所有功能，考慮真實環境，做好能做的測試」</p>
+        <p class="small muted">UI 重構也只說「保留路由、API、測試，只改視覺」</p>
+      </div>
+      <div class="card">
+        <span class="chip marker">④ 要證據，才放行</span>
+        <p class="quote">「先 Docker 驗再推」「測試好了沒？」</p>
+        <p class="small muted">AI 要回報實際跑出來的測試數字；失敗的要說原因，不能只說「完成了」</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 開發方法 -->
+  <section>
+    <div class="eyebrow">開發方法</div>
+    <h2>先建<span class="marked">接縫</span>，再分頭做功能</h2>
+    <div class="grid g2" style="margin-top:0.5em">
+      <div class="card">
+        <h3>S0：把大檔拆開、留好插座</h3>
+        <ul class="small">
+          <li>後端：路由與資料層拆分、命名遷移、8 個擴充點、外掛自動載入</li>
+          <li>前端：結果頁拆分、槽位、模組自動載入、Mock、CI</li>
+          <li>共用契約 K1～K10 寫成文件</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>M01～M06：只靠新增檔案</h3>
+        <ul class="small">
+          <li>每個功能一個 <code>plugins/</code>、<code>modules/</code> 資料夾</li>
+          <li>「零修改擴充」測試：新增模組時既有檔案一個字都不能改</li>
+          <li>真的要動共用檔 → 寫進 <code>docs/changes/</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 品質把關 -->
+  <section>
+    <div class="eyebrow">品質把關</div>
+    <h2>AI 寫的程式，我們怎麼<span class="marked">驗證</span></h2>
+    <div class="grid g2" style="margin-top:0.5em">
+      <div class="card"><h3>契約測試</h3><p class="small muted">API 快照、存取範圍、鎖定語意、擴充點隔離：任何模組都不能弄壞</p></div>
+      <div class="card"><h3>破壞測試</h3><p class="small muted">故意把程式改壞，確認測試真的會失敗，再改回來</p></div>
+      <div class="card"><h3>Docker 完整測試＋CI</h3><p class="small muted">本機缺 ffmpeg 就在容器裡跑；每次合併前看 CI</p></div>
+      <div class="card"><h3>每個 PR 都 code review</h3><p class="small muted">發現的問題分等級記錄：修掉、或寫進待解決問題</p></div>
+    </div>
+  </section>
+
+  <!-- 14 開發紀錄 -->
+  <section>
+    <div class="eyebrow">開發紀錄</div>
+    <h2>指令、改動、問題，<span class="marked">都有紀錄</span></h2>
+    <div class="grid g3" style="margin-top:0.5em">
+      <div class="card"><h3><code>prompt.txt</code></h3><p class="small muted">依時間照錄給 AI 的每一則指令，改動都追得到起因</p></div>
+      <div class="card"><h3><code>docs/modules/</code></h3><p class="small muted">每個模組：做了什麼、個別功能檢測、錯誤與處理方式、code review</p></div>
+      <div class="card"><h3><code>issues.md</code></h3><p class="small muted">每個待解決問題一條；解決後不刪除，改狀態並寫處理方式</p></div>
+    </div>
+  </section>
+
+  <!-- 15 踩過的坑 -->
+  <section>
+    <div class="eyebrow">踩過的坑</div>
+    <h2>問題與處理方式</h2>
+    <table class="tbl" style="margin-top:0.4em">
+      <tr><th style="width:26%">問題</th><th style="width:37%">原因</th><th>處理</th></tr>
+      <tr><td>貼上 1～2 MB 逐字稿失敗（400）</td><td>框架的表單欄位預設上限 1 MB，中文 urlencoded 後還會放大 3 倍</td><td>只放寬建立會議端點的上限，超過 2 MB 由程式回 413</td></tr>
+      <tr><td>重試會洗掉人工修改（R-1）</td><td>重試前會清空整份摘要；重啟時中斷的重新產生被標成失敗</td><td>有摘要時改走「合併」，中斷改回 done，各有回歸測試</td></tr>
+      <tr><td>Docker Desktop 開不起來</td><td>上次沒正常關閉，留下 Windows 刪不掉的 socket 檔</td><td>從 WSL 刪除殘留檔後重啟；步驟寫進文件</td></tr>
+      <tr><td>新測試全部一次通過</td><td>不確定測試是否真的有在驗</td><td>破壞測試：改壞程式確認會失敗</td></tr>
+    </table>
+  </section>
+
+  <!-- 16 結語 -->
+  <section>
+    <div class="eyebrow">結語</div>
+    <h2>做完這個專案，<span class="marked">學到的</span></h2>
+    <div class="grid g3" style="margin-top:0.6em">
+      <div class="card">
+        <span class="chip">分工</span>
+        <h3 style="margin-top:0.4em;font-size:0.8em">先定契約，再分頭做</h3>
+        <p class="small muted">接縫和共用規則先講好，兩個人幾乎不用同時改同一個檔案</p>
+      </div>
+      <div class="card">
+        <span class="chip marker">驗證</span>
+        <h3 style="margin-top:0.4em;font-size:0.8em">AI 寫得快，驗證最花時間</h3>
+        <p class="small muted">要 AI 拿出測試數字、故意改壞看測試會不會失敗，才敢放行</p>
+      </div>
+      <div class="card">
+        <span class="chip">紀錄</span>
+        <h3 style="margin-top:0.4em;font-size:0.8em">把過程寫下來</h3>
+        <p class="small muted">錯誤、決定、待解決問題都留在文件裡，下一個人（或 AI）才接得起來</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 謝謝 -->
+  <section>
+    <div class="wave" aria-hidden="true">
+      <span style="height:35%;animation-delay:0ms"></span><span style="height:70%;animation-delay:60ms"></span>
+      <span style="height:100%;animation-delay:120ms"></span><span style="height:50%;animation-delay:180ms"></span>
+      <span style="height:85%;animation-delay:240ms"></span><span style="height:45%;animation-delay:300ms"></span>
+      <span style="height:75%;animation-delay:360ms"></span><span style="height:55%;animation-delay:420ms"></span>
+      <span style="height:30%;animation-delay:480ms"></span>
+    </div>
+    <h1><span class="marked">謝謝聆聽</span></h1>
+    <p class="muted" style="font-size:1em;margin-top:0.2em">Q &amp; A</p>
+    <p style="margin-top:1.4em;font-size:0.7em">黃郁寧　張家華</p>
+    <p class="tiny" style="margin-top:0.3em">github.com/hhyn07/ai-meeting-minutes-system</p>
+  </section>
+
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>
+  // 不用 reveal 內建頁碼；改在投影片區域底部中央放一個頁碼（隨投影片一起縮放）
+  Reveal.initialize({ hash: true, slideNumber: false, transition: "fade",
+    width: 1280, height: 720, margin: 0.05, center: true });
+
+  const pageno = document.createElement("div");
+  pageno.className = "pageno";
+  document.querySelector(".reveal .slides").appendChild(pageno);
+  function updatePageno() {
+    const n = Reveal.getSlidePastCount() + 1, total = Reveal.getTotalSlides();
+    pageno.textContent = `${n} / ${total}`;
+    pageno.setAttribute("aria-label", `第 ${n} 頁，共 ${total} 頁`);
+  }
+  Reveal.on("ready", updatePageno);
+  Reveal.on("slidechanged", updatePageno);
+</script>
+</body>
+</html>
