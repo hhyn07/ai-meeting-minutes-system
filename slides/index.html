@@ -74,6 +74,11 @@
     .chip.ok { background: var(--ok-bg); color: var(--ok-text); }
     .num { font-family: var(--display); font-weight: 800; font-size: 2.1em; color: var(--primary); line-height: 1; }
 
+    /* 大綱：編號在左、標題與說明在右 */
+    .outline-item { display: flex; gap: 0.55em; align-items: flex-start; }
+    .outline-item .num { font-size: 1.5em; min-width: 1.45em; }
+    .outline-item h3 { font-size: 0.85em; margin: 0.1em 0 0.15em; }
+    .outline-item p { margin: 0; font-size: 0.58em; }
     /* 截圖框 */
     .shot { width: 100%; border: 1.5px solid var(--ink); border-radius: 10px; box-shadow: 4px 4px 0 var(--ink); background: #fff; display: block; }
     .shot-cap { font-size: 0.5em; color: var(--ink-faint); margin-top: 0.5em; }
@@ -123,7 +128,21 @@
     <p style="margin-top:1.6em;font-size:0.75em">組員：黃郁寧　張家華</p>
   </section>
 
-  <!-- 2 動機 -->
+  <!-- 2 大綱 -->
+  <section>
+    <div class="eyebrow">大綱</div>
+    <h2>今天的<span class="marked">報告內容</span></h2>
+    <div class="grid g3" style="margin-top:0.7em">
+      <div class="card outline-item"><div class="num">01</div><div><h3>動機與定位</h3><p class="small muted">為什麼要做、和直接丟給 LLM 的差別</p></div></div>
+      <div class="card outline-item"><div class="num">02</div><div><h3>系統架構</h3><p class="small muted">前後端分離、AI 服務、Docker 部署</p></div></div>
+      <div class="card outline-item"><div class="num">03</div><div><h3>功能展示</h3><p class="small muted">建立會議、摘要、來源追溯、編輯、語意驗證</p></div></div>
+      <div class="card outline-item"><div class="num">04</div><div><h3>現場 Demo</h3><p class="small muted">實際操作一次</p></div></div>
+      <div class="card outline-item"><div class="num">05</div><div><h3>開發過程</h3><p class="small muted">怎麼跟 AI 溝通、接縫、驗證、紀錄、踩過的坑</p></div></div>
+      <div class="card outline-item"><div class="num">06</div><div><h3>結語</h3><p class="small muted">做完這個專案學到的三件事</p></div></div>
+    </div>
+  </section>
+
+  <!-- 3 動機 -->
   <section>
     <div class="eyebrow">動機</div>
     <h2>開完會，最累的是<span class="marked">整理紀錄</span></h2>
@@ -134,7 +153,7 @@
     </div>
   </section>
 
-  <!-- 3 定位 -->
+  <!-- 4 定位 -->
   <section>
     <div class="eyebrow">專案定位</div>
     <h2>和「把逐字稿丟給 LLM」的差別</h2>
@@ -151,7 +170,7 @@
     </div>
   </section>
 
-  <!-- 4 架構 -->
+  <!-- 5 架構 -->
   <section>
     <div class="eyebrow">系統架構</div>
     <h2>前後端分離，一行 docker compose up 啟動</h2>
@@ -163,7 +182,7 @@
     <p class="small muted" style="margin-top:0.9em">隱私：使用 Gemini 時，音檔與逐字稿會送到 Google；介面固定顯示提示，敏感會議不要用免費方案。</p>
   </section>
 
-  <!-- 5 功能①：建立會議 -->
+  <!-- 6 功能①：建立會議 -->
   <section>
     <div class="split">
       <div>
@@ -180,7 +199,7 @@
     </div>
   </section>
 
-  <!-- 6 功能②：摘要 -->
+  <!-- 7 功能②：摘要 -->
   <section>
     <div class="split">
       <div>
@@ -197,7 +216,7 @@
     </div>
   </section>
 
-  <!-- 7 功能③：來源追溯 -->
+  <!-- 8 功能③：來源追溯 -->
   <section>
     <div class="split">
       <div>
@@ -213,7 +232,7 @@
     </div>
   </section>
 
-  <!-- 8 功能④：編輯與重新產生 -->
+  <!-- 9 功能④：編輯與重新產生 -->
   <section>
     <div class="split">
       <div>
@@ -230,7 +249,7 @@
     </div>
   </section>
 
-  <!-- 9 功能⑤：語意驗證、示範模式 -->
+  <!-- 10 功能⑤：語意驗證、示範模式 -->
   <section>
     <div class="split">
       <div>
@@ -247,7 +266,7 @@
     </div>
   </section>
 
-  <!-- 10 Demo -->
+  <!-- 11 Demo -->
   <section>
     <div class="split" style="grid-template-columns:1.3fr 0.9fr">
       <div>
@@ -268,7 +287,7 @@
     </div>
   </section>
 
-  <!-- 11 怎麼跟 AI 溝通（引號內是 prompt.txt 記錄的原話） -->
+  <!-- 12 怎麼跟 AI 溝通（引號內是 prompt.txt 記錄的原話） -->
   <section>
     <div class="eyebrow">Vibe Coding｜<span style="text-transform:none">prompt.txt 依時間記錄了 43 則指令</span></div>
     <h2>我們怎麼跟 <span class="marked">AI 溝通</span></h2>
@@ -296,7 +315,7 @@
     </div>
   </section>
 
-  <!-- 12 開發方法 -->
+  <!-- 13 開發方法 -->
   <section>
     <div class="eyebrow">開發方法</div>
     <h2>先建<span class="marked">接縫</span>，再分頭做功能</h2>
@@ -320,7 +339,7 @@
     </div>
   </section>
 
-  <!-- 13 品質把關 -->
+  <!-- 14 品質把關 -->
   <section>
     <div class="eyebrow">品質把關</div>
     <h2>AI 寫的程式，我們怎麼<span class="marked">驗證</span></h2>
@@ -332,7 +351,7 @@
     </div>
   </section>
 
-  <!-- 14 開發紀錄 -->
+  <!-- 15 開發紀錄 -->
   <section>
     <div class="eyebrow">開發紀錄</div>
     <h2>指令、改動、問題，<span class="marked">都有紀錄</span></h2>
@@ -343,7 +362,7 @@
     </div>
   </section>
 
-  <!-- 15 踩過的坑 -->
+  <!-- 16 踩過的坑 -->
   <section>
     <div class="eyebrow">踩過的坑</div>
     <h2>問題與處理方式</h2>
@@ -356,7 +375,7 @@
     </table>
   </section>
 
-  <!-- 16 結語 -->
+  <!-- 17 結語 -->
   <section>
     <div class="eyebrow">結語</div>
     <h2>做完這個專案，<span class="marked">學到的</span></h2>
@@ -379,7 +398,7 @@
     </div>
   </section>
 
-  <!-- 17 謝謝 -->
+  <!-- 18 謝謝 -->
   <section>
     <div class="wave" aria-hidden="true">
       <span style="height:35%;animation-delay:0ms"></span><span style="height:70%;animation-delay:60ms"></span>
